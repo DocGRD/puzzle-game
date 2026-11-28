@@ -83,6 +83,7 @@
   }
   .cell {
     appearance: none;
+    position: relative;
     aspect-ratio: 1;
     min-width: 0;
     min-height: 48px;
@@ -97,7 +98,7 @@
     -webkit-touch-callout: none;
   }
   .cell:active { transform: scale(0.97); }
-  .cell:focus-visible, .actions button:focus-visible, .win button:focus-visible {
+  .cell:focus-visible, .actions button:focus-visible, .settle button:focus-visible {
     outline: 3px solid var(--ink);
     outline-offset: 2px;
   }
@@ -107,11 +108,28 @@
   .bed-3 { background-color: #e4c6e6; border-color: #c48fca; background-image: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(90, 40, 100, 0.16) 5px, rgba(90, 40, 100, 0.16) 6px); }
   .bed-4 { background-color: #f0e1a6; border-color: #d2bc6e; background-image: repeating-linear-gradient(-45deg, transparent, transparent 5px, rgba(110, 80, 10, 0.18) 5px, rgba(110, 80, 10, 0.18) 6px); }
   .cell.is-conflict { border-color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad); }
+  .cell.is-right { outline: 3px solid #146c36; outline-offset: 1px; }
+  .cell.is-wrong { outline: 3px solid var(--bad); outline-offset: 1px; }
+  .cell.is-shake { animation: crown-shake 0.32s ease; }
+  @keyframes crown-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-4px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+  }
   .crown { width: 58%; height: 58%; color: #5c3b08; }
   .cross { width: 40%; height: 40%; color: #3f3934; }
+  .verdict {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 16px;
+    height: 16px;
+  }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .wide { grid-column: 1 / -1; }
-  .actions button, .win button {
+  .actions button, .settle button {
     min-height: 52px;
     border-radius: 14px;
     border: 2px solid var(--ink);
@@ -121,30 +139,27 @@
     cursor: pointer;
   }
   .actions button:disabled { opacity: 0.38; cursor: default; }
-  .actions button:active:not(:disabled), .win button:active { transform: translateY(1px); }
-  .win:not([hidden]) {
-    position: fixed;
-    inset: 0;
-    z-index: 2;
-    background: rgba(42, 36, 32, 0.35);
-    display: grid;
-    place-items: end center;
-    padding: 16px;
-    padding-bottom: calc(16px + env(safe-area-inset-bottom));
-  }
-  .win-card {
-    width: min(100%, 420px);
+  .actions button:active:not(:disabled), .settle button:active { transform: translateY(1px); }
+  .settle:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     background: var(--card);
-    color: var(--ink);
-    border-radius: 22px;
-    padding: 22px 20px 18px;
-    box-shadow: 0 16px 40px rgba(42, 36, 32, 0.2);
+    border-radius: 16px;
+    padding: 8px 8px 8px 16px;
+    box-shadow: 0 8px 24px rgba(70, 48, 20, 0.08);
   }
-  .win-card h2 { margin: 4px 0 8px; font-size: 30px; line-height: 1.05; }
-  .win-card p { margin: 0 0 16px; color: var(--muted); }
-  .win button { width: 100%; background: var(--ink); color: #fffaf3; }
+  .settle p { margin: 0; font-size: 16px; }
+  .settle button {
+    min-height: 44px;
+    padding: 0 16px;
+    background: var(--ink);
+    color: #fffaf3;
+  }
   @media (prefers-reduced-motion: reduce) {
-    .cell, .actions button, .win button { transition: none; }
+    .cell, .actions button, .settle button { transition: none; }
+    .cell.is-shake { animation: none; }
   }
 </style>
 </head>
@@ -153,11 +168,15 @@
     <header>
       <p class="eyebrow">Five beds</p>
       <h1>Crown Garden</h1>
-      <p class="rules">Place one crown in each row, each column, and each colored bed. Crowns cannot touch, even at a corner. The × is only your note.</p>
+      <p class="rules">Place one crown in each row, each column, and each colored bed. Crowns cannot touch, even at a corner. A right crown glows; a wrong one is marked. The × is only your note.</p>
     </header>
     <p id="status" class="status" aria-live="polite"></p>
     <div class="frame">
       <div id="board" class="board" role="group" aria-label="Garden grid"></div>
+    </div>
+    <div id="win" class="settle" hidden>
+      <p>Settled.</p>
+      <button id="next" type="button">Next</button>
     </div>
     <div class="actions">
       <button id="new-puzzle" type="button" class="wide">New puzzle</button>
@@ -165,35 +184,26 @@
       <button id="reset" type="button">Reset</button>
     </div>
   </main>
-  <div id="win" class="win" hidden>
-    <div class="win-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
-      <p class="eyebrow">Settled</p>
-      <h2 id="win-title">The garden is quiet.</h2>
-      <p>One crown in every row, column, and bed, and none of them touch.</p>
-      <button id="again" type="button">Clear the garden</button>
-    </div>
-  </div>
   <noscript><p style="padding:16px">Crown Garden needs JavaScript to play. Open this file in a phone or desktop browser.</p></noscript>
 <script>
-/* Opening garden is hand-made. puzzleFromSeed(seed) rebuilds one generated
-   garden. Idle slices refill a localStorage queue of three. A later week can
-   move that work into a worker, store a larger stock, or reveal a photo. */
+/* Opening garden is a fixed layout the logic solver can finish. puzzleFromSeed
+   rebuilds one generated garden. Idle slices refill a localStorage queue of three. */
 const HANDMADE = {
-  id: "garden-5-a",
+  id: "garden-5-b",
   size: 5,
   regions: [
-    [0, 0, 0, 1, 1],
-    [0, 1, 1, 1, 2],
-    [0, 3, 2, 2, 2],
-    [3, 3, 3, 2, 4],
-    [3, 4, 4, 4, 4]
+    [3, 0, 1, 1, 1],
+    [3, 0, 1, 1, 1],
+    [3, 0, 2, 2, 2],
+    [3, 3, 2, 4, 2],
+    [3, 3, 2, 4, 2]
   ]
 };
-const BED_MIN = 3;
+const BED_MIN = 1;
 const BED_MAX = 7;
 const ATTEMPT_CAP = 400;
 const QUEUE_MAX = 3;
-const STORE_KEY = "crown-garden-queue";
+const STORE_KEY = "crown-garden-queue-v2";
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const PLACEMENTS = [];
 (function placeCrowns(row, cols, used) {
@@ -239,9 +249,159 @@ function regionKey(regions) {
 
 const HANDMADE_KEY = regionKey(HANDMADE.regions);
 
+/* Human deductions only: a single open cell in a row, column, or bed; a bed
+   that sits in one row or column, which clears the rest of that line; a cell
+   whose crown would leave another bed empty; and the touches around a crown. */
+function obviousStart(regions) {
+  const beds = [[], [], [], [], []];
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) beds[regions[r][c]].push(r, c);
+  }
+  for (let g = 0; g < 5; g++) {
+    const cells = beds[g];
+    const n = cells.length / 2;
+    if (n === 0) return false;
+    if (n <= 2) return true;
+    let sameRow = true;
+    let sameCol = true;
+    for (let i = 2; i < cells.length; i += 2) {
+      if (cells[i] !== cells[0]) sameRow = false;
+      if (cells[i + 1] !== cells[1]) sameCol = false;
+    }
+    if (sameRow || sameCol) return true;
+  }
+  return false;
+}
+
+function solveLogic(regions) {
+  const grid = new Int8Array(25);
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) grid[r * 5 + c] = regions[r][c];
+  }
+  const open = new Uint8Array(25).fill(1);
+  const crown = new Uint8Array(25);
+  let crowns = 0;
+
+  function place(i) {
+    if (crown[i]) return true;
+    if (!open[i]) return false;
+    crown[i] = 1;
+    crowns++;
+    const r = (i / 5) | 0;
+    const c = i % 5;
+    const g = grid[i];
+    for (let k = 0; k < 25; k++) {
+      if (k === i) continue;
+      const rr = (k / 5) | 0;
+      const cc = k % 5;
+      if (rr === r || cc === c || grid[k] === g || Math.max(Math.abs(rr - r), Math.abs(cc - c)) === 1) {
+        if (crown[k]) return false;
+        open[k] = 0;
+      }
+    }
+    return true;
+  }
+
+  function singles(groupOf) {
+    for (let g = 0; g < 5; g++) {
+      let hasCrown = false;
+      let only = -1;
+      let count = 0;
+      for (let i = 0; i < 25; i++) {
+        if (groupOf(i) !== g) continue;
+        if (crown[i]) hasCrown = true;
+        else if (open[i]) { only = i; count++; }
+      }
+      if (hasCrown) continue;
+      if (count === 0) return false;
+      if (count === 1 && !place(only)) return false;
+    }
+    return true;
+  }
+
+  function confined() {
+    let changed = false;
+    for (let g = 0; g < 5; g++) {
+      let hasCrown = false;
+      let row = -1;
+      let col = -1;
+      let sameRow = true;
+      let sameCol = true;
+      let any = false;
+      for (let i = 0; i < 25; i++) {
+        if (grid[i] !== g) continue;
+        if (crown[i]) hasCrown = true;
+        if (!open[i] || crown[i]) continue;
+        any = true;
+        const r = (i / 5) | 0;
+        const c = i % 5;
+        if (row < 0) row = r;
+        else if (row !== r) sameRow = false;
+        if (col < 0) col = c;
+        else if (col !== c) sameCol = false;
+      }
+      if (hasCrown || !any) continue;
+      if (sameRow) {
+        for (let c = 0; c < 5; c++) {
+          const i = row * 5 + c;
+          if (grid[i] !== g && open[i]) { open[i] = 0; changed = true; }
+        }
+      }
+      if (sameCol) {
+        for (let r = 0; r < 5; r++) {
+          const i = r * 5 + col;
+          if (grid[i] !== g && open[i]) { open[i] = 0; changed = true; }
+        }
+      }
+    }
+    return changed;
+  }
+
+  function emptiesBed(i) {
+    const r = (i / 5) | 0;
+    const c = i % 5;
+    const mine = grid[i];
+    for (let reg = 0; reg < 5; reg++) {
+      if (reg === mine) continue;
+      let settled = false;
+      let survivor = false;
+      for (let k = 0; k < 25; k++) {
+        if (grid[k] !== reg) continue;
+        if (crown[k]) { settled = true; break; }
+        if (!open[k]) continue;
+        const rr = (k / 5) | 0;
+        const cc = k % 5;
+        const wiped = rr === r || cc === c || Math.max(Math.abs(rr - r), Math.abs(cc - c)) === 1;
+        if (!wiped) survivor = true;
+      }
+      if (!settled && !survivor) return true;
+    }
+    return false;
+  }
+
+  for (let guard = 0; guard < 40; guard++) {
+    const before = crowns + open.reduce((sum, bit) => sum + bit, 0);
+    if (!singles((i) => (i / 5) | 0)) return null;
+    if (!singles((i) => i % 5)) return null;
+    if (!singles((i) => grid[i])) return null;
+    confined();
+    for (let i = 0; i < 25; i++) {
+      if (open[i] && !crown[i] && emptiesBed(i)) open[i] = 0;
+    }
+    const after = crowns + open.reduce((sum, bit) => sum + bit, 0);
+    if (after === before) break;
+  }
+
+  if (crowns !== 5) return null;
+  const out = [];
+  for (let i = 0; i < 25; i++) if (crown[i]) out.push(i);
+  return out;
+}
+
 /* Grow five connected beds from a random legal crown placement.
    Each added square prefers the join that rules out the most other placements.
-   The layout is kept only when exactly one placement remains. */
+   Keep a layout only when one placement remains, a first step is obvious,
+   and the logic solver finishes it. */
 function attempt(rng) {
   const target = PLACEMENTS[(rng.next() * PLACEMENTS.length) | 0];
   const grid = new Int8Array(25).fill(-1);
@@ -286,12 +446,23 @@ function attempt(rng) {
     size[moves[m + 1]]++;
     alive = aliveMask(grid);
   }
-  if (size.some((n) => n < BED_MIN)) return null;
+  if (size.some((n) => n < BED_MIN || n > BED_MAX)) return null;
   let left = 0;
-  for (let k = 0; k < alive.length; k++) left += alive[k];
+  let survivor = null;
+  for (let k = 0; k < alive.length; k++) {
+    if (!alive[k]) continue;
+    left++;
+    survivor = PLACEMENTS[k];
+  }
   if (left !== 1) return null;
   const regions = [];
   for (let r = 0; r < 5; r++) regions.push([grid[r * 5], grid[r * 5 + 1], grid[r * 5 + 2], grid[r * 5 + 3], grid[r * 5 + 4]]);
+  if (!obviousStart(regions)) return null;
+  const solved = solveLogic(regions);
+  if (!solved) return null;
+  for (let r = 0; r < 5; r++) {
+    if (solved.indexOf(r * 5 + survivor[r]) < 0) return null;
+  }
   return regions;
 }
 
@@ -343,6 +514,7 @@ function restore() {
         const regions = cleanRegions(item && item.regions);
         const seed = item && item.seed;
         if (!regions || (seed | 0) !== seed || seed < 1) continue;
+        if (!obviousStart(regions) || !solveLogic(regions)) continue;
         puzzles.push({ seed, regions });
         if (puzzles.length === QUEUE_MAX) break;
       }
@@ -391,6 +563,16 @@ function claimPuzzle() {
 
 const CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
 const CROSS = '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const TICK = '<svg class="verdict" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#146c36"/><path d="M4.2 8.2 6.7 10.6 11.8 5.4" fill="none" stroke="#fffaf3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const WRONG = '<svg class="verdict" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#9c3b32"/><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fffaf3" stroke-width="2" stroke-linecap="round"/></svg>';
+
+function solutionMask(regions) {
+  const solved = solveLogic(regions);
+  const mask = new Uint8Array(25);
+  if (!solved) return null;
+  for (let i = 0; i < solved.length; i++) mask[solved[i]] = 1;
+  return mask;
+}
 
 function inspect(marks, puzzle = HANDMADE) {
   const n = puzzle.size;
@@ -452,7 +634,7 @@ function inspect(marks, puzzle = HANDMADE) {
   return { bad, settled, reason, message };
 }
 
-const api = { handmade: HANDMADE, inspect, puzzleFromSeed };
+const api = { handmade: HANDMADE, inspect, puzzleFromSeed, solveLogic, obviousStart };
 if (typeof globalThis !== "undefined") globalThis.CrownGarden = api;
 
 function boot() {
@@ -468,7 +650,7 @@ function boot() {
   const resetBtn = document.getElementById("reset");
   const newBtn = document.getElementById("new-puzzle");
   const winEl = document.getElementById("win");
-  const againBtn = document.getElementById("again");
+  const nextBtn = document.getElementById("next");
   const names = ["empty", "marked with an ×", "a crown"];
 
   board.style.gridTemplateColumns = "repeat(" + size + ", 1fr)";
@@ -482,32 +664,67 @@ function boot() {
 
   function paint() {
     const report = inspect(marks, current);
+    const solved = current.solution;
     const cells = board.children;
+    let wrongCrown = false;
     for (let i = 0; i < total; i++) {
       const r = Math.floor(i / size);
       const c = i % size;
       const cell = cells[i];
       const conflict = report.bad.has(i) ? " is-conflict" : "";
-      cell.className = "cell bed-" + current.regions[r][c] + conflict;
-      const note = report.bad.has(i) ? ", in conflict" : "";
+      let verdict = "";
+      let mark = "";
+      let note = report.bad.has(i) ? ", in conflict" : "";
+      if (marks[i] === 2 && solved) {
+        if (solved[i]) {
+          verdict = " is-right";
+          mark = TICK;
+          note += ", right";
+        } else {
+          wrongCrown = true;
+          verdict = " is-wrong";
+          mark = WRONG;
+          note += ", wrong";
+          if (cell.dataset.shake !== String(history.length)) {
+            cell.dataset.shake = String(history.length);
+            verdict += " is-shake";
+          }
+        }
+      } else {
+        delete cell.dataset.shake;
+      }
+      cell.className = "cell bed-" + current.regions[r][c] + conflict + verdict;
       cell.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1) + ", " + names[marks[i]] + note);
-      cell.innerHTML = marks[i] === 2 ? CROWN : marks[i] === 1 ? CROSS : "";
+      cell.innerHTML = marks[i] === 2 ? CROWN + mark : marks[i] === 1 ? CROSS : "";
     }
-    statusEl.textContent = report.message;
-    statusEl.classList.toggle("is-bad", Boolean(report.reason));
+    statusEl.textContent = !report.reason && wrongCrown
+      ? "That crown does not belong in this garden."
+      : report.message;
+    statusEl.classList.toggle("is-bad", Boolean(report.reason) || wrongCrown);
     winEl.hidden = !report.settled;
     undoBtn.disabled = history.length === 0;
     resetBtn.disabled = !Array.from(marks).some(Boolean);
-    if (report.settled && !wasSettled) againBtn.focus();
+    if (report.settled && !wasSettled) nextBtn.focus();
     wasSettled = report.settled;
   }
 
   function show(puzzle) {
     current = puzzle;
+    if (!current.solution) current.solution = solutionMask(current.regions);
     marks = new Uint8Array(total);
     history = [];
     wasSettled = false;
+    for (let i = 0; i < board.children.length; i++) delete board.children[i].dataset.shake;
     paint();
+  }
+
+  function goNext() {
+    const next = claimPuzzle();
+    if (!next) {
+      statusEl.textContent = "The next garden is still the first one.";
+      return;
+    }
+    show({ size: 5, seed: next.seed, regions: next.regions });
   }
 
   function cycle(i) {
@@ -532,19 +749,8 @@ function boot() {
 
   undoBtn.addEventListener("click", undo);
   resetBtn.addEventListener("click", reset);
-  againBtn.addEventListener("click", () => {
-    reset();
-    undoBtn.focus();
-  });
-  newBtn.addEventListener("click", () => {
-    const next = claimPuzzle();
-    if (!next) {
-      if (current !== HANDMADE) show(HANDMADE);
-      else statusEl.textContent = "The next garden is still the first one.";
-      return;
-    }
-    show({ size: 5, seed: next.seed, regions: next.regions });
-  });
+  nextBtn.addEventListener("click", goNext);
+  newBtn.addEventListener("click", goNext);
   restore();
   show(HANDMADE);
   pump();
