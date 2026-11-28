@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f3ecdf">
+<title>Crown Garden</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235c3b08' d='M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #f3ecdf;
+    --ink: #2a2420;
+    --muted: #6d645c;
+    --card: #fffaf3;
+    --bad: #9c3b32;
+    --brass: #6a4510;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 18px/1.4 "Palatino Linotype", Palatino, Georgia, serif;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .app {
+    max-width: 440px;
+    margin: 0 auto;
+    min-height: 100%;
+    padding:
+      calc(16px + env(safe-area-inset-top))
+      calc(16px + env(safe-area-inset-right))
+      calc(20px + env(safe-area-inset-bottom))
+      calc(16px + env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  @media (max-width: 360px) {
+    .app {
+      padding-left: calc(10px + env(safe-area-inset-left));
+      padding-right: calc(10px + env(safe-area-inset-right));
+    }
+    .frame { padding: 8px; }
+  }
+  .eyebrow {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--brass);
+  }
+  h1 {
+    margin: 2px 0 6px;
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .rules { margin: 0; color: var(--muted); font-size: 16px; }
+  .status {
+    margin: 0;
+    min-height: 2.6em;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .status.is-bad { color: var(--bad); }
+  .frame {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 10px;
+    box-shadow: 0 10px 30px rgba(70, 48, 20, 0.08);
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: clamp(4px, 1.6vw, 8px);
+  }
+  .cell {
+    appearance: none;
+    aspect-ratio: 1;
+    min-width: 0;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .cell:active { transform: scale(0.97); }
+  .cell:focus-visible, .actions button:focus-visible, .win button:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .bed-0 { background-color: #c9d8b2; border-color: #8ea872; background-image: radial-gradient(rgba(70, 90, 50, 0.35) 0.7px, transparent 0.85px); background-size: 7px 7px; }
+  .bed-1 { background-color: #f0c4a4; border-color: #d09268; background-image: repeating-linear-gradient(0deg, transparent, transparent 5px, rgba(120, 60, 20, 0.18) 5px, rgba(120, 60, 20, 0.18) 6px); }
+  .bed-2 { background-color: #b7d0e8; border-color: #7eabc9; background-image: repeating-linear-gradient(90deg, transparent, transparent 5px, rgba(30, 70, 110, 0.18) 5px, rgba(30, 70, 110, 0.18) 6px); }
+  .bed-3 { background-color: #e4c6e6; border-color: #c48fca; background-image: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(90, 40, 100, 0.16) 5px, rgba(90, 40, 100, 0.16) 6px); }
+  .bed-4 { background-color: #f0e1a6; border-color: #d2bc6e; background-image: repeating-linear-gradient(-45deg, transparent, transparent 5px, rgba(110, 80, 10, 0.18) 5px, rgba(110, 80, 10, 0.18) 6px); }
+  .cell.is-conflict { border-color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad); }
+  .crown { width: 58%; height: 58%; color: #5c3b08; }
+  .cross { width: 40%; height: 40%; color: #3f3934; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wide { grid-column: 1 / -1; }
+  .actions button, .win button {
+    min-height: 52px;
+    border-radius: 14px;
+    border: 2px solid var(--ink);
+    background: var(--card);
+    color: var(--ink);
+    font: 600 17px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .actions button:disabled { opacity: 0.38; cursor: default; }
+  .actions button:active:not(:disabled), .win button:active { transform: translateY(1px); }
+  .win:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    background: rgba(42, 36, 32, 0.35);
+    display: grid;
+    place-items: end center;
+    padding: 16px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .win-card {
+    width: min(100%, 420px);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 22px;
+    padding: 22px 20px 18px;
+    box-shadow: 0 16px 40px rgba(42, 36, 32, 0.2);
+  }
+  .win-card h2 { margin: 4px 0 8px; font-size: 30px; line-height: 1.05; }
+  .win-card p { margin: 0 0 16px; color: var(--muted); }
+  .win button { width: 100%; background: var(--ink); color: #fffaf3; }
+  @media (prefers-reduced-motion: reduce) {
+    .cell, .actions button, .win button { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <p class="eyebrow">Five beds</p>
+      <h1>Crown Garden</h1>
+      <p class="rules">Place one crown in each row, each column, and each colored bed. Crowns cannot touch, even at a corner. The × is only your note.</p>
+    </header>
+    <p id="status" class="status" aria-live="polite"></p>
+    <div class="frame">
+      <div id="board" class="board" role="group" aria-label="Garden grid"></div>
+    </div>
+    <div class="actions">
+      <button id="new-puzzle" type="button" class="wide">New puzzle</button>
+      <button id="undo" type="button">Undo</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+  </main>
+  <div id="win" class="win" hidden>
+    <div class="win-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <p class="eyebrow">Settled</p>
+      <h2 id="win-title">The garden is quiet.</h2>
+      <p>One crown in every row, column, and bed, and none of them touch.</p>
+      <button id="again" type="button">Clear the garden</button>
+    </div>
+  </div>
+  <noscript><p style="padding:16px">Crown Garden needs JavaScript to play. Open this file in a phone or desktop browser.</p></noscript>
+<script>
+/* Opening garden is hand-made. puzzleFromSeed(seed) rebuilds one generated
+   garden. Idle slices refill a localStorage queue of three. A later week can
+   move that work into a worker, store a larger stock, or reveal a photo. */
+const HANDMADE = {
+  id: "garden-5-a",
+  size: 5,
+  regions: [
+    [0, 0, 0, 1, 1],
+    [0, 1, 1, 1, 2],
+    [0, 3, 2, 2, 2],
+    [3, 3, 3, 2, 4],
+    [3, 4, 4, 4, 4]
+  ]
+};
+const BED_MIN = 3;
+const BED_MAX = 7;
+const ATTEMPT_CAP = 400;
+const QUEUE_MAX = 3;
+const STORE_KEY = "crown-garden-queue";
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const PLACEMENTS = [];
+(function placeCrowns(row, cols, used) {
+  if (row === 5) { PLACEMENTS.push(cols.slice()); return; }
+  for (let c = 0; c < 5; c++) {
+    if (used[c] || (row && Math.abs(cols[row - 1] - c) < 2)) continue;
+    used[c] = 1;
+    cols[row] = c;
+    placeCrowns(row + 1, cols, used);
+    used[c] = 0;
+  }
+})(0, [], [0, 0, 0, 0, 0]);
+
+function Rng(seed) { this.a = seed >>> 0; }
+Rng.prototype.next = function () {
+  this.a = (this.a + 0x6D2B79F5) >>> 0;
+  let t = Math.imul(this.a ^ (this.a >>> 15), 1 | this.a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+function hits(grid, place) {
+  let seen = 0;
+  for (let r = 0; r < 5; r++) {
+    const id = grid[r * 5 + place[r]];
+    if (id < 0) continue;
+    const bit = 1 << id;
+    if (seen & bit) return true;
+    seen |= bit;
+  }
+  return false;
+}
+
+function aliveMask(grid) {
+  const alive = new Uint8Array(PLACEMENTS.length);
+  for (let k = 0; k < PLACEMENTS.length; k++) alive[k] = hits(grid, PLACEMENTS[k]) ? 0 : 1;
+  return alive;
+}
+
+function regionKey(regions) {
+  return regions.map((row) => row.join(",")).join(";");
+}
+
+const HANDMADE_KEY = regionKey(HANDMADE.regions);
+
+/* Grow five connected beds from a random legal crown placement.
+   Each added square prefers the join that rules out the most other placements.
+   The layout is kept only when exactly one placement remains. */
+function attempt(rng) {
+  const target = PLACEMENTS[(rng.next() * PLACEMENTS.length) | 0];
+  const grid = new Int8Array(25).fill(-1);
+  const size = [0, 0, 0, 0, 0];
+  for (let r = 0; r < 5; r++) {
+    grid[r * 5 + target[r]] = r;
+    size[r] = 1;
+  }
+  let alive = aliveMask(grid);
+  for (let step = 0; step < 20; step++) {
+    let best = -1;
+    const moves = [];
+    for (let i = 0; i < 25; i++) {
+      if (grid[i] !== -1) continue;
+      const r = (i / 5) | 0;
+      const c = i % 5;
+      let mask = 0;
+      for (let d = 0; d < 4; d++) {
+        const rr = r + DIRS[d][0];
+        const cc = c + DIRS[d][1];
+        if (rr < 0 || cc < 0 || rr > 4 || cc > 4) continue;
+        const g = grid[rr * 5 + cc];
+        if (g !== -1 && size[g] < BED_MAX) mask |= 1 << g;
+      }
+      for (let g = 0; g < 5; g++) {
+        if ((mask & (1 << g)) === 0) continue;
+        grid[i] = g;
+        let killed = 0;
+        for (let k = 0; k < PLACEMENTS.length; k++) {
+          if (alive[k] && hits(grid, PLACEMENTS[k])) killed++;
+        }
+        grid[i] = -1;
+        if (killed > best) best = killed;
+        moves.push(i, g, killed);
+      }
+    }
+    if (!moves.length) return null;
+    const pool = [];
+    for (let m = 0; m < moves.length; m += 3) if (moves[m + 2] === best) pool.push(m);
+    const m = pool[(rng.next() * pool.length) | 0];
+    grid[moves[m]] = moves[m + 1];
+    size[moves[m + 1]]++;
+    alive = aliveMask(grid);
+  }
+  if (size.some((n) => n < BED_MIN)) return null;
+  let left = 0;
+  for (let k = 0; k < alive.length; k++) left += alive[k];
+  if (left !== 1) return null;
+  const regions = [];
+  for (let r = 0; r < 5; r++) regions.push([grid[r * 5], grid[r * 5 + 1], grid[r * 5 + 2], grid[r * 5 + 3], grid[r * 5 + 4]]);
+  return regions;
+}
+
+function puzzleFromSeed(seed) {
+  const rng = new Rng(seed >>> 0);
+  for (let i = 0; i < ATTEMPT_CAP; i++) {
+    const regions = attempt(rng);
+    if (regions) return { seed: seed >>> 0, size: 5, regions };
+  }
+  return null;
+}
+
+function cleanRegions(regions) {
+  if (!Array.isArray(regions) || regions.length !== 5) return null;
+  const tally = [0, 0, 0, 0, 0];
+  const out = [];
+  for (let r = 0; r < 5; r++) {
+    const row = regions[r];
+    if (!Array.isArray(row) || row.length !== 5) return null;
+    const copy = [];
+    for (let c = 0; c < 5; c++) {
+      const id = row[c];
+      if ((id | 0) !== id || id < 0 || id > 4) return null;
+      copy.push(id);
+      tally[id]++;
+    }
+    out.push(copy);
+  }
+  if (tally.some((n) => n < BED_MIN || n > BED_MAX)) return null;
+  return out;
+}
+
+let store = { nextSeed: 1, puzzles: [] };
+let growing = false;
+
+function persist() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+  catch (e) { /* private mode: the in-memory queue still lasts this visit */ }
+}
+
+function restore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    const puzzles = [];
+    if (data && Array.isArray(data.puzzles)) {
+      for (const item of data.puzzles) {
+        const regions = cleanRegions(item && item.regions);
+        const seed = item && item.seed;
+        if (!regions || (seed | 0) !== seed || seed < 1) continue;
+        puzzles.push({ seed, regions });
+        if (puzzles.length === QUEUE_MAX) break;
+      }
+    }
+    store = { nextSeed: data && (data.nextSeed | 0) > 0 ? (data.nextSeed | 0) : 1, puzzles };
+  } catch (e) { /* keep the empty memory queue */ }
+}
+
+function pump() {
+  if (growing || store.puzzles.length >= QUEUE_MAX) return;
+  growing = true;
+  const run = () => grow();
+  if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 200 });
+  else setTimeout(run, 16);
+}
+
+function grow() {
+  const start = performance.now();
+  let changed = false;
+  while (store.puzzles.length < QUEUE_MAX && performance.now() - start < 8) {
+    const seed = store.nextSeed++;
+    changed = true;
+    const made = puzzleFromSeed(seed);
+    if (!made) continue;
+    const key = regionKey(made.regions);
+    if (key === HANDMADE_KEY || store.puzzles.some((p) => regionKey(p.regions) === key)) continue;
+    store.puzzles.push({ seed: made.seed, regions: made.regions });
+  }
+  if (changed) persist();
+  growing = false;
+  if (store.puzzles.length < QUEUE_MAX) pump();
+}
+
+function claimPuzzle() {
+  if (store.puzzles.length) {
+    const next = store.puzzles.shift();
+    persist();
+    pump();
+    return next;
+  }
+  const made = puzzleFromSeed(store.nextSeed++);
+  persist();
+  pump();
+  return made;
+}
+
+const CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
+const CROSS = '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+function inspect(marks, puzzle = HANDMADE) {
+  const n = puzzle.size;
+  const queens = [];
+  for (let i = 0; i < marks.length; i++) if (marks[i] === 2) queens.push(i);
+  const rows = Array(n).fill(0);
+  const cols = Array(n).fill(0);
+  const beds = Array(n).fill(0);
+  const bad = new Set();
+  for (const i of queens) {
+    const r = Math.floor(i / n);
+    const c = i % n;
+    rows[r]++;
+    cols[c]++;
+    beds[puzzle.regions[r][c]]++;
+  }
+  const flag = (counts, groupOf) => {
+    for (let g = 0; g < n; g++) {
+      if (counts[g] > 1) {
+        for (const i of queens) if (groupOf(i) === g) bad.add(i);
+      }
+    }
+  };
+  flag(rows, (i) => Math.floor(i / n));
+  flag(cols, (i) => i % n);
+  flag(beds, (i) => puzzle.regions[Math.floor(i / n)][i % n]);
+  let touching = false;
+  for (let a = 0; a < queens.length; a++) {
+    for (let b = a + 1; b < queens.length; b++) {
+      const ra = Math.floor(queens[a] / n);
+      const ca = queens[a] % n;
+      const rb = Math.floor(queens[b] / n);
+      const cb = queens[b] % n;
+      if (Math.max(Math.abs(ra - rb), Math.abs(ca - cb)) === 1) {
+        bad.add(queens[a]);
+        bad.add(queens[b]);
+        touching = true;
+      }
+    }
+  }
+  let reason = null;
+  if (touching) reason = "Crowns cannot touch, even at a corner.";
+  else if (rows.some((v) => v > 1)) reason = "A row has more than one crown.";
+  else if (cols.some((v) => v > 1)) reason = "A column has more than one crown.";
+  else if (beds.some((v) => v > 1)) reason = "A bed has more than one crown.";
+  const settled = queens.length === n
+    && bad.size === 0
+    && rows.every((v) => v === 1)
+    && cols.every((v) => v === 1)
+    && beds.every((v) => v === 1);
+  let message = reason;
+  if (!message) {
+    message = settled
+      ? "Settled. Every crown has its own row, column, and bed."
+      : queens.length === 0
+        ? "Tap a square: empty, then ×, then a crown."
+        : "One crown in each row, column, and bed.";
+  }
+  return { bad, settled, reason, message };
+}
+
+const api = { handmade: HANDMADE, inspect, puzzleFromSeed };
+if (typeof globalThis !== "undefined") globalThis.CrownGarden = api;
+
+function boot() {
+  const size = 5;
+  const total = size * size;
+  let current = HANDMADE;
+  let marks = new Uint8Array(total);
+  let history = [];
+  let wasSettled = false;
+  const board = document.getElementById("board");
+  const statusEl = document.getElementById("status");
+  const undoBtn = document.getElementById("undo");
+  const resetBtn = document.getElementById("reset");
+  const newBtn = document.getElementById("new-puzzle");
+  const winEl = document.getElementById("win");
+  const againBtn = document.getElementById("again");
+  const names = ["empty", "marked with an ×", "a crown"];
+
+  board.style.gridTemplateColumns = "repeat(" + size + ", 1fr)";
+  for (let i = 0; i < total; i++) {
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.addEventListener("click", () => cycle(i));
+    cell.addEventListener("contextmenu", (event) => event.preventDefault());
+    board.appendChild(cell);
+  }
+
+  function paint() {
+    const report = inspect(marks, current);
+    const cells = board.children;
+    for (let i = 0; i < total; i++) {
+      const r = Math.floor(i / size);
+      const c = i % size;
+      const cell = cells[i];
+      const conflict = report.bad.has(i) ? " is-conflict" : "";
+      cell.className = "cell bed-" + current.regions[r][c] + conflict;
+      const note = report.bad.has(i) ? ", in conflict" : "";
+      cell.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1) + ", " + names[marks[i]] + note);
+      cell.innerHTML = marks[i] === 2 ? CROWN : marks[i] === 1 ? CROSS : "";
+    }
+    statusEl.textContent = report.message;
+    statusEl.classList.toggle("is-bad", Boolean(report.reason));
+    winEl.hidden = !report.settled;
+    undoBtn.disabled = history.length === 0;
+    resetBtn.disabled = !Array.from(marks).some(Boolean);
+    if (report.settled && !wasSettled) againBtn.focus();
+    wasSettled = report.settled;
+  }
+
+  function show(puzzle) {
+    current = puzzle;
+    marks = new Uint8Array(total);
+    history = [];
+    wasSettled = false;
+    paint();
+  }
+
+  function cycle(i) {
+    history.push(marks.slice());
+    marks[i] = (marks[i] + 1) % 3;
+    paint();
+  }
+
+  function undo() {
+    const prev = history.pop();
+    if (!prev) return;
+    marks = prev;
+    paint();
+  }
+
+  function reset() {
+    if (!Array.from(marks).some(Boolean)) return;
+    history.push(marks.slice());
+    marks = new Uint8Array(total);
+    paint();
+  }
+
+  undoBtn.addEventListener("click", undo);
+  resetBtn.addEventListener("click", reset);
+  againBtn.addEventListener("click", () => {
+    reset();
+    undoBtn.focus();
+  });
+  newBtn.addEventListener("click", () => {
+    const next = claimPuzzle();
+    if (!next) {
+      if (current !== HANDMADE) show(HANDMADE);
+      else statusEl.textContent = "The next garden is still the first one.";
+      return;
+    }
+    show({ size: 5, seed: next.seed, regions: next.regions });
+  });
+  restore();
+  show(HANDMADE);
+  pump();
+}
+
+if (typeof document !== "undefined") boot();
+</script>
+</body>
+</html>
