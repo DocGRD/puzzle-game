@@ -1,0 +1,65 @@
+/* Crown Garden app shell. Bump CACHE when index.html, this file, the
+   manifest, or the icons change. The new cache is filled on the visit that
+   finds the update and takes control without reloading that visit. The
+   following load uses it, online or offline. */
+const CACHE = "crown-garden-shell-v1";
+const SHELL = ["index.html", "manifest.json", "icon-192.png", "icon-512.png"].map(
+  (path) => new URL(path, self.registration.scope).href
+);
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(async () => {
+    const cache = await caches.open(CACHE);
+    const index = await cache.match("index.html");
+    if (index) await cache.put(new URL("./", self.registration.scope), index.clone());
+  }));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "skip-waiting") self.skipWaiting();
+});
+
+function shellPath(url) {
+  return url.pathname.replace(/\/index\.html$/, "/");
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  const scopePath = shellPath(new URL("./", self.registration.scope));
+  if (request.mode === "navigate" && shellPath(url) === scopePath) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) cache.put("index.html", response.clone());
+        return response;
+      } catch (e) {
+        return (await cache.match("index.html")) || (await cache.match(new URL("./", self.registration.scope))) || Response.error();
+      }
+    })());
+    return;
+  }
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      if (response && response.ok) cache.put(request, response.clone());
+      return response;
+    } catch (e) {
+      return cached || Response.error();
+    }
+  })());
+});

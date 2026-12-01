@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#f3ecdf">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Crown Garden">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Crown Garden</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235c3b08' d='M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -1440,7 +1447,29 @@ function boot() {
   });
 }
 
-if (typeof document !== "undefined") boot();
+function registerShell() {
+  if (typeof navigator === "undefined" || !navigator.serviceWorker) return;
+  const host = location.hostname;
+  const secure = location.protocol === "https:" || host === "localhost" || host === "127.0.0.1";
+  if (!secure) return;
+  navigator.serviceWorker.register("sw.js").then((reg) => {
+    const arm = (worker) => {
+      if (!worker) return;
+      worker.addEventListener("statechange", () => {
+        if (worker.state === "installed" && navigator.serviceWorker.controller) {
+          worker.postMessage({ type: "skip-waiting" });
+        }
+      });
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) reg.waiting.postMessage({ type: "skip-waiting" });
+    reg.addEventListener("updatefound", () => arm(reg.installing));
+  }).catch(() => { /* play still works online without the installed shell */ });
+}
+
+if (typeof document !== "undefined") {
+  registerShell();
+  boot();
+}
 </script>
 </body>
 </html>
