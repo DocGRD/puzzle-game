@@ -237,7 +237,9 @@
 /* Sizes 5–8. Level is how much deduction the logic solver needs, not the
    board size. Every kept garden has one legal crown placement, a clear first
    step, and a full solve from singles, line-confined beds, touches, and
-   cells that would empty a bed. Idle slices refill a queue per size and level. */
+   cells that would empty a bed. A worker refills an IndexedDB stock per size
+   and level. If either is missing, the page falls back to an idle local queue. */
+const PAGE_SCRIPT = (typeof document !== "undefined" && document.currentScript && document.currentScript.textContent) || "";
 const HANDMADE = {
   id: "garden-5-b",
   size: 5,
@@ -252,10 +254,13 @@ const HANDMADE = {
 const SIZES = [5, 6, 7, 8];
 const LEVELS = ["easy", "medium", "hard"];
 const SIZE_NAME = { 5: "Five", 6: "Six", 7: "Seven", 8: "Eight" };
-const ATTEMPT_CAP = 16;
-const LEVEL_TRIES = 24;
-const QUEUE_MAX = 3;
+const STOCK_MAX = 4;
 const STORE_KEY = "crown-garden-queue-v3";
+const DB_NAME = "crown-garden";
+const DB_VERSION = 1;
+
+/*worker*/
+const ATTEMPT_CAP = 16;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const PACKS = {};
 
@@ -294,8 +299,6 @@ function buildPack(n) {
 function regionKey(regions) {
   return regions.map((row) => row.join(",")).join(";");
 }
-
-const HANDMADE_KEY = regionKey(HANDMADE.regions);
 
 function flatten(regions) {
   const n = regions.length;
@@ -584,6 +587,9 @@ function puzzleFromSeed(seed, size) {
   }
   return null;
 }
+/*endworker*/
+
+const HANDMADE_KEY = regionKey(HANDMADE.regions);
 
 function solutionMask(regions) {
   const solved = solveLogic(regions);
@@ -642,10 +648,29 @@ function selfCheck() {
     };
     if (!found.easy || !found.medium || !found.hard) errors.push("missing a level on " + n);
   }
+  const sample = puzzleFromSeed(11, 5);
+  const pile = [];
+  if (!sample || !admitPuzzle(pile, sample, STOCK_MAX)) errors.push("stock did not admit a puzzle");
+  if (sample && admitPuzzle(pile, sample, STOCK_MAX)) errors.push("stock admitted a duplicate");
+  const full = [];
+  for (let i = 0; i < STOCK_MAX; i++) full.push({ regions: [[i]], size: 6, level: "easy", seed: i + 1 });
+  if (admitPuzzle(full, { regions: [[9, 9]], size: 6, level: "easy", seed: 99 }, STOCK_MAX)) errors.push("stock grew past its cap");
+  if (admitPuzzle([], { regions: HANDMADE.regions, size: 5, level: "hard", seed: 1 }, STOCK_MAX)) errors.push("stock admitted the opening garden");
+  if (PAGE_SCRIPT) {
+    try {
+      const src = workerSource();
+      if (src.indexOf("function puzzleFromSeed") < 0 || src.indexOf("onmessage") < 0) errors.push("worker source incomplete");
+      new Function(src);
+    } catch (e) {
+      errors.push("worker source: " + (e && e.message));
+    }
+  }
   return {
     ok: errors.length === 0,
     errors,
     timings,
+    stockMax: STOCK_MAX,
+    buckets: SIZES.length * LEVELS.length,
     opening: opening ? { level: levelOf(opening), hypothesis: opening.hypothesis, one: opening.one, line: opening.line } : null
   };
 }
@@ -671,8 +696,66 @@ function cleanRegions(regions, size) {
   return out;
 }
 
+function admitPuzzle(list, made, max) {
+  if (!made || !made.regions) return false;
+  if (made.size === 5 && regionKey(made.regions) === HANDMADE_KEY) return false;
+  if (list.length >= max) return false;
+  const key = regionKey(made.regions);
+  if (list.some((item) => regionKey(item.regions) === key)) return false;
+  list.push({ seed: made.seed, size: made.size, level: made.level, regions: made.regions });
+  return true;
+}
+
+const OPENING_SOLVED = solveLogic(HANDMADE.regions);
+const OPENING_LEVEL = OPENING_SOLVED ? levelOf(OPENING_SOLVED) : "hard";
 let memory = { size: 5, level: "easy", seeds: {}, buckets: {} };
 let growing = false;
+let db = null;
+let worker = null;
+let workerJob = null;
+let jobSeq = 0;
+let storeMode = "memory";
+let booted = false;
+let pendingPlay = null;
+let showPuzzle = null;
+
+function workerSource() {
+  const start = PAGE_SCRIPT.indexOf("/*worker*/");
+  const end = PAGE_SCRIPT.indexOf("/*endworker*/");
+  if (start < 0 || end < start) throw new Error("missing worker markers");
+  return PAGE_SCRIPT.slice(start + "/*worker*/".length, end) + [
+    "self.onmessage = function (event) {",
+    "  const msg = event.data || {};",
+    "  if (msg.op !== 'roll') return;",
+    "  let made = null;",
+    "  try { made = puzzleFromSeed(msg.seed, msg.size); }",
+    "  catch (e) { made = null; }",
+    "  self.postMessage({",
+    "    op: 'roll',",
+    "    id: msg.id,",
+    "    made: made ? { seed: made.seed, size: made.size, level: made.level, regions: made.regions } : null",
+    "  });",
+    "};"
+  ].join("\n");
+}
+
+function startWorker() {
+  if (typeof Worker !== "function" || !PAGE_SCRIPT) return null;
+  try {
+    const blob = new Blob([workerSource()], { type: "text/javascript" });
+    const url = URL.createObjectURL(blob);
+    const thread = new Worker(url);
+    thread.onmessage = onWorkerMessage;
+    thread.onerror = () => {
+      worker = null;
+      workerJob = null;
+      pump();
+    };
+    return thread;
+  } catch (e) {
+    return null;
+  }
+}
 
 function bucketKey(size, level) { return size + ":" + level; }
 
@@ -688,6 +771,7 @@ function storage() {
 }
 
 function persist() {
+  if (db) return;
   const box = storage();
   if (!box) return;
   try {
@@ -709,6 +793,133 @@ function persist() {
       buckets
     }));
   } catch (e) { /* private mode: the in-memory queue still lasts this visit */ }
+}
+
+function requestToPromise(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function transactionDone(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("aborted"));
+  });
+}
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") { reject(new Error("no indexedDB")); return; }
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error("indexedDB timeout"));
+    }, 1500);
+    let request;
+    try { request = indexedDB.open(DB_NAME, DB_VERSION); }
+    catch (e) { clearTimeout(timer); reject(e); return; }
+    request.onupgradeneeded = () => {
+      const base = request.result;
+      if (!base.objectStoreNames.contains("puzzles")) {
+        const store = base.createObjectStore("puzzles", { keyPath: "id", autoIncrement: true });
+        store.createIndex("bucket", "bucket");
+      }
+      if (!base.objectStoreNames.contains("meta")) {
+        base.createObjectStore("meta", { keyPath: "key" });
+      }
+    };
+    request.onsuccess = () => {
+      if (settled) { request.result.close(); return; }
+      settled = true;
+      clearTimeout(timer);
+      resolve(request.result);
+    };
+    request.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(request.error);
+    };
+  });
+}
+
+function readLegacyQueue() {
+  const box = storage();
+  if (!box) return null;
+  try {
+    const raw = box.getItem(STORE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function importLegacy(data) {
+  if (!data || !data.buckets) return;
+  for (const key in data.buckets) {
+    const parts = key.split(":");
+    const n = parts[0] | 0;
+    const level = parts[1];
+    if (SIZES.indexOf(n) < 0 || LEVELS.indexOf(level) < 0) continue;
+    const list = data.buckets[key] && data.buckets[key].puzzles;
+    if (!Array.isArray(list)) continue;
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const regions = cleanRegions(item && item.regions, n);
+      if (!regions) continue;
+      const home = bucket(n, level);
+      if (!admitPuzzle(home.puzzles, { seed: item.seed | 0, size: n, level, regions }, STOCK_MAX)) continue;
+      const stored = home.puzzles[home.puzzles.length - 1];
+      await persistItem(stored);
+    }
+  }
+}
+
+async function loadDb() {
+  const metaTx = db.transaction("meta", "readonly");
+  const meta = await requestToPromise(metaTx.objectStore("meta").get("state"));
+  if (meta) {
+    if (SIZES.indexOf(meta.size) >= 0) memory.size = meta.size;
+    if (LEVELS.indexOf(meta.level) >= 0) memory.level = meta.level;
+    if (meta.seeds) {
+      for (let s = 0; s < SIZES.length; s++) {
+        const n = SIZES[s];
+        const value = meta.seeds[n] || meta.seeds[String(n)];
+        if ((value | 0) > 0) memory.seeds[n] = value | 0;
+      }
+    }
+    const current = meta.current;
+    const regions = current && cleanRegions(current.regions, current.size);
+    if (regions && current.level && LEVELS.indexOf(current.level) >= 0) {
+      memory.current = { seed: current.seed | 0, size: current.size, level: current.level, regions };
+    }
+  }
+  const tx = db.transaction("puzzles", "readonly");
+  const rows = await requestToPromise(tx.objectStore("puzzles").getAll());
+  const seen = {};
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const regions = cleanRegions(row.regions, row.size);
+    if (!regions || SIZES.indexOf(row.size) < 0 || LEVELS.indexOf(row.level) < 0) {
+      await removeId(row.id);
+      continue;
+    }
+    const home = bucket(row.size, row.level);
+    const key = regionKey(regions);
+    if (home.puzzles.length >= STOCK_MAX || seen[key]) {
+      await removeId(row.id);
+      continue;
+    }
+    seen[key] = true;
+    home.puzzles.push({ id: row.id, seed: row.seed | 0, size: row.size, level: row.level, regions });
+  }
+  let count = 0;
+  for (const key in memory.buckets) count += memory.buckets[key].puzzles.length;
+  if (!count) await importLegacy(readLegacyQueue());
 }
 
 function restore() {
@@ -738,7 +949,7 @@ function restore() {
         const puzzles = [];
         const list = data.buckets[key] && data.buckets[key].puzzles;
         if (!Array.isArray(list)) continue;
-        for (let i = 0; i < list.length && puzzles.length < QUEUE_MAX; i++) {
+        for (let i = 0; i < list.length && puzzles.length < STOCK_MAX; i++) {
           const item = list[i];
           const regions = cleanRegions(item && item.regions, n);
           const solved = regions && solveLogic(regions);
@@ -754,13 +965,12 @@ function restore() {
 }
 
 function seedHandmade() {
-  const solved = solveLogic(HANDMADE.regions);
-  if (!solved) return;
-  const level = levelOf(solved);
-  const home = bucket(5, level);
-  if (home.puzzles.length) return;
+  const home = bucket(5, OPENING_LEVEL);
   if (home.puzzles.some((item) => regionKey(item.regions) === HANDMADE_KEY)) return;
-  home.puzzles.push({ seed: 0, regions: HANDMADE.regions, size: 5, level });
+  if (home.puzzles.length) return;
+  const item = { seed: 0, regions: HANDMADE.regions, size: 5, level: OPENING_LEVEL };
+  home.puzzles.push(item);
+  void persistItem(item);
 }
 
 function takeSeed(size) {
@@ -769,48 +979,86 @@ function takeSeed(size) {
   return next;
 }
 
-function remember(size, made, seed) {
-  if (!made) return;
-  if (size === 5 && regionKey(made.regions) === HANDMADE_KEY) return;
-  const home = bucket(size, made.level);
-  if (home.puzzles.length >= QUEUE_MAX) return;
-  const key = regionKey(made.regions);
-  if (home.puzzles.some((item) => regionKey(item.regions) === key)) return;
-  home.puzzles.push({ seed, regions: made.regions, size, level: made.level });
+async function saveMeta() {
+  if (!db) { persist(); return; }
+  try {
+    const tx = db.transaction("meta", "readwrite");
+    tx.objectStore("meta").put({
+      key: "state",
+      size: memory.size,
+      level: memory.level,
+      seeds: memory.seeds,
+      current: memory.current || null
+    });
+    await transactionDone(tx);
+  } catch (e) { /* the in-memory seeds still last this visit */ }
 }
 
-function roll(size, seed) {
-  return puzzleFromSeed(seed, size);
+async function persistItem(item) {
+  if (!db) { persist(); return; }
+  try {
+    const tx = db.transaction("puzzles", "readwrite");
+    const id = await requestToPromise(tx.objectStore("puzzles").add({
+      bucket: bucketKey(item.size, item.level),
+      size: item.size,
+      level: item.level,
+      seed: item.seed,
+      regions: item.regions
+    }));
+    await transactionDone(tx);
+    item.id = id;
+    if (item.dropped) await removeId(id);
+  } catch (e) { /* keep the copy in memory */ }
 }
 
-function generateLevel(size, level) {
-  for (let i = 0; i < LEVEL_TRIES; i++) {
-    const seed = takeSeed(size);
-    const made = roll(size, seed);
-    if (!made) continue;
-    if (made.level !== level || (size === 5 && regionKey(made.regions) === HANDMADE_KEY)) {
-      remember(size, made, seed);
+async function removeId(id) {
+  if (!db || id == null) return;
+  try {
+    const tx = db.transaction("puzzles", "readwrite");
+    tx.objectStore("puzzles").delete(id);
+    await transactionDone(tx);
+  } catch (e) { /* the played puzzle can linger until the next purge */ }
+}
+
+function discard(item) {
+  if (!item) return;
+  if (item.id != null) void removeId(item.id);
+  else item.dropped = true;
+}
+
+function stockRoom(made) {
+  if (!made) return null;
+  const home = bucket(made.size, made.level);
+  const before = home.puzzles.length;
+  if (!admitPuzzle(home.puzzles, made, STOCK_MAX)) return null;
+  const item = home.puzzles[home.puzzles.length - 1];
+  if (home.puzzles.length === before) return null;
+  void persistItem(item);
+  return item;
+}
+
+function takeReady(size, level) {
+  const home = bucket(size, level);
+  while (home.puzzles.length) {
+    const next = home.puzzles.shift();
+    if (size === 5 && level !== OPENING_LEVEL && regionKey(next.regions) === HANDMADE_KEY) {
+      discard(next);
       continue;
     }
-    return { seed, regions: made.regions, size, level: made.level };
+    discard(next);
+    return next;
   }
   return null;
 }
 
-function takePuzzle(size, level) {
-  const home = bucket(size, level);
-  while (home.puzzles.length) {
-    const next = home.puzzles.shift();
-    if (size === 5 && level !== levelOf(solveLogic(HANDMADE.regions)) && regionKey(next.regions) === HANDMADE_KEY) continue;
-    return next;
-  }
-  return generateLevel(size, level);
-}
-
 function needsMore() {
+  if (pendingPlay) {
+    const wanted = bucket(pendingPlay.size, pendingPlay.level);
+    if (!wanted.puzzles.length) return true;
+  }
   for (let s = 0; s < SIZES.length; s++) {
     for (let i = 0; i < LEVELS.length; i++) {
-      if (bucket(SIZES[s], LEVELS[i]).puzzles.length < QUEUE_MAX) return true;
+      if (bucket(SIZES[s], LEVELS[i]).puzzles.length < STOCK_MAX) return true;
     }
   }
   return false;
@@ -828,8 +1076,29 @@ function bucketOrder() {
   return keys;
 }
 
+function maybeShow(item) {
+  if (!pendingPlay || !item) return;
+  if (item.size !== pendingPlay.size || item.level !== pendingPlay.level) return;
+  const home = bucket(item.size, item.level);
+  const index = home.puzzles.indexOf(item);
+  if (index >= 0) home.puzzles.splice(index, 1);
+  discard(item);
+  pendingPlay = null;
+  if (showPuzzle) showPuzzle(item);
+  void saveMeta();
+}
+
+function onWorkerMessage(event) {
+  const msg = event.data || {};
+  if (!workerJob || msg.id !== workerJob.id) return;
+  workerJob = null;
+  const item = stockRoom(msg.made);
+  maybeShow(item);
+  refill();
+}
+
 function pump() {
-  if (growing || !needsMore()) return;
+  if (worker || growing || !needsMore()) return;
   growing = true;
   const run = () => grow();
   if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 200 });
@@ -837,23 +1106,56 @@ function pump() {
 }
 
 function grow() {
-  const start = performance.now();
-  let changed = false;
   const keys = bucketOrder();
+  let item = null;
   for (let i = 0; i < keys.length; i++) {
-    if (changed && performance.now() - start > 10) break;
     const size = keys[i][0];
     const level = keys[i][1];
-    if (bucket(size, level).puzzles.length >= QUEUE_MAX) continue;
+    if (bucket(size, level).puzzles.length >= STOCK_MAX) continue;
     const seed = takeSeed(size);
-    const made = roll(size, seed);
-    changed = true;
-    remember(size, made, seed);
-    if (made && size === memory.size && made.level === memory.level) break;
+    item = stockRoom(puzzleFromSeed(seed, size));
+    break;
   }
-  if (changed) persist();
   growing = false;
+  maybeShow(item);
   if (needsMore()) pump();
+}
+
+function pumpWorker() {
+  if (!worker || workerJob || !needsMore()) return;
+  const keys = bucketOrder();
+  for (let i = 0; i < keys.length; i++) {
+    const size = keys[i][0];
+    const level = keys[i][1];
+    if (bucket(size, level).puzzles.length >= STOCK_MAX) continue;
+    const seed = takeSeed(size);
+    const id = ++jobSeq;
+    workerJob = { id, size, level, seed };
+    try {
+      worker.postMessage({ op: "roll", id, size, seed });
+    } catch (e) {
+      worker = null;
+      workerJob = null;
+      pump();
+    }
+    void saveMeta();
+    return;
+  }
+}
+
+function refill() {
+  if (worker) pumpWorker();
+  else pump();
+}
+
+function stockStatus() {
+  const counts = {};
+  for (let s = 0; s < SIZES.length; s++) {
+    for (let i = 0; i < LEVELS.length; i++) {
+      counts[bucketKey(SIZES[s], LEVELS[i])] = bucket(SIZES[s], LEVELS[i]).puzzles.length;
+    }
+  }
+  return { counts, max: STOCK_MAX, mode: storeMode, worker: !!worker };
 }
 
 const CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
@@ -930,8 +1232,10 @@ const api = {
   obviousStart,
   levelOf,
   selfCheck,
+  stockStatus,
   sizes: SIZES,
-  levels: LEVELS
+  levels: LEVELS,
+  stockMax: STOCK_MAX
 };
 if (typeof globalThis !== "undefined") globalThis.CrownGarden = api;
 
@@ -1037,26 +1341,39 @@ function boot() {
     history = [];
     wasSettled = false;
     eyebrow.textContent = SIZE_NAME[current.size] + " beds";
+    memory.current = {
+      size: current.size,
+      level: current.level,
+      seed: current.seed,
+      regions: current.regions
+    };
     syncPicks();
     for (let i = 0; i < board.children.length; i++) delete board.children[i].dataset.shake;
     paint();
   }
 
   function play(size, level) {
-    const next = takePuzzle(size, level);
-    if (!next) {
-      statusEl.textContent = "The next garden is still growing.";
-      statusEl.classList.add("is-bad");
-      memory.size = size;
-      memory.level = level;
+    memory.size = size;
+    memory.level = level;
+    if (!booted) {
+      pendingPlay = { size, level };
       syncPicks();
-      persist();
-      pump();
       return;
     }
+    const next = takeReady(size, level);
+    if (!next) {
+      pendingPlay = { size, level };
+      statusEl.textContent = "The next garden is still growing.";
+      statusEl.classList.remove("is-bad");
+      syncPicks();
+      void saveMeta();
+      refill();
+      return;
+    }
+    pendingPlay = null;
     show(next);
-    persist();
-    pump();
+    void saveMeta();
+    refill();
   }
 
   function cycle(i) {
@@ -1099,9 +1416,28 @@ function boot() {
       play(memory.size, level);
     });
   }
-  restore();
-  seedHandmade();
-  play(memory.size, memory.level);
+  showPuzzle = show;
+  statusEl.textContent = "Opening the garden.";
+  openDb().then((base) => {
+    db = base;
+    storeMode = "idb";
+    return loadDb();
+  }).catch(() => {
+    db = null;
+    storeMode = "local";
+    restore();
+  }).then(() => {
+    seedHandmade();
+    worker = startWorker();
+    booted = true;
+    const resume = memory.current;
+    if (!pendingPlay && resume && resume.size === memory.size && resume.level === memory.level) {
+      show(resume);
+      refill();
+      return;
+    }
+    play(pendingPlay ? pendingPlay.size : memory.size, pendingPlay ? pendingPlay.level : memory.level);
+  });
 }
 
 if (typeof document !== "undefined") boot();
