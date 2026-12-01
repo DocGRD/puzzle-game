@@ -500,7 +500,10 @@ function countSolutions(regions) {
 function attemptPuzzle(pack, rng) {
   const n = pack.n;
   const cells = n * n;
-  const bedMax = n * n;
+  /* No bed may cover more than about two fifths of the board. Half the
+     attempts also leave one bed as a single cell, which is the easy first move. */
+  const bedMax = Math.max(8, Math.round(cells * 0.40));
+  const freeze = rng.next() < 0.5 ? (rng.next() * n) | 0 : -1;
   const target = pack.list[(rng.next() * pack.list.length) | 0];
   const grid = new Int8Array(cells).fill(-1);
   const size = new Uint8Array(n);
@@ -526,8 +529,9 @@ function attemptPuzzle(pack, rng) {
     else mask[k] = bits;
   }
   for (let step = 0; step < cells - n; step++) {
-    let best = -1;
+    let best = -1e9;
     const moves = [];
+    const unique = left === 1;
     for (let i = 0; i < cells; i++) {
       if (grid[i] !== -1) continue;
       const r = (i / n) | 0;
@@ -538,7 +542,7 @@ function attemptPuzzle(pack, rng) {
         const cc = c + DIRS[d][1];
         if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
         const g = grid[rr * n + cc];
-        if (g !== -1 && size[g] < bedMax) neigh |= 1 << g;
+        if (g !== -1 && g !== freeze && size[g] < bedMax) neigh |= 1 << g;
       }
       if (!neigh) continue;
       const who = pack.byCell[i];
@@ -550,8 +554,10 @@ function attemptPuzzle(pack, rng) {
           const k = who[u];
           if (alive[k] && (mask[k] & bit)) killed++;
         }
-        if (killed > best) best = killed;
-        moves.push(i, g, killed);
+        if (unique && killed) continue;
+        const score = unique ? (100 - size[g]) : killed;
+        if (score > best) best = score;
+        moves.push(i, g, score);
       }
     }
     if (!moves.length) return null;
@@ -626,7 +632,7 @@ function selfCheck() {
     const rng = new Rng(9000 + n * 17);
     const found = { easy: null, medium: null, hard: null };
     let tries = 0;
-    while (tries < 80 && (!found.easy || !found.medium || !found.hard)) {
+    while (tries < 400 && (!found.easy || !found.medium || !found.hard)) {
       tries++;
       const made = attemptPuzzle(pack, rng);
       if (!made || found[made.level]) continue;
