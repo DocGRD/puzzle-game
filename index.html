@@ -22,14 +22,18 @@
     --card: #fffaf3;
     --bad: #9c3b32;
     --brass: #6a4510;
+    --heart: #e07a2f;
+    --line: rgba(36, 28, 22, 0.45);
+    --edge: #241c16;
     color-scheme: light;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; }
   body {
     background: var(--paper);
     color: var(--ink);
-    font: 18px/1.4 "Palatino Linotype", Palatino, Georgia, serif;
+    font: 18px/1.45 "Palatino Linotype", Palatino, Georgia, serif;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
@@ -38,36 +42,55 @@
     margin: 0 auto;
     min-height: 100%;
     padding:
-      calc(16px + env(safe-area-inset-top))
+      calc(14px + env(safe-area-inset-top))
       calc(16px + env(safe-area-inset-right))
       calc(20px + env(safe-area-inset-bottom))
       calc(16px + env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
-  @media (max-width: 360px) {
-    .app {
-      padding-left: calc(10px + env(safe-area-inset-left));
-      padding-right: calc(10px + env(safe-area-inset-right));
-    }
-    .frame { padding: 8px; }
-  }
-  .eyebrow {
-    margin: 0;
-    font-family: "Segoe UI", system-ui, sans-serif;
-    font-size: 12px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--brass);
+  .topbar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
   }
   h1 {
-    margin: 2px 0 6px;
+    margin: 0;
     font-size: 34px;
     font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1;
   }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .level-name {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--brass);
+  }
+  .eyebrow {
+    margin: 0;
+    text-align: center;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .meters { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .score {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--brass);
+  }
+  .hearts { display: flex; gap: 2px; }
+  .heart { width: 22px; height: 22px; color: var(--heart); display: block; }
   .rules { margin: 0; color: var(--muted); font-size: 16px; }
   .status {
     margin: 0;
@@ -77,75 +100,41 @@
     color: var(--ink);
   }
   .status.is-bad { color: var(--bad); }
-  .frame {
-    background: var(--card);
-    border-radius: 22px;
-    padding: 10px;
-    box-shadow: 0 10px 30px rgba(70, 48, 20, 0.08);
-  }
+  .frame { background: var(--card); border-radius: 22px; padding: 10px; box-shadow: 0 10px 30px rgba(70, 48, 20, 0.08); }
   .board {
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: clamp(4px, 1.6vw, 8px);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 0 0 3px var(--edge);
+    background: var(--edge);
+  }
+  .photo {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    z-index: 0;
   }
   .cell {
     appearance: none;
     position: relative;
+    z-index: 1;
     aspect-ratio: 1;
     min-width: 0;
-    min-height: 0;
-    border-radius: 12px;
-    border: 2px solid transparent;
+    border: 0;
+    border-radius: 0;
     padding: 0;
     display: grid;
     place-items: center;
     color: var(--ink);
     cursor: pointer;
-    user-select: none;
-    -webkit-touch-callout: none;
+    background-color: transparent;
   }
-  .cell:active { transform: scale(0.97); }
-  .cell:focus-visible, .actions button:focus-visible, .settle button:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 2px;
-  }
-  .bed-0 { background-color: #c9d8b2; border-color: #8ea872; background-image: radial-gradient(rgba(70, 90, 50, 0.35) 0.7px, transparent 0.85px); background-size: 7px 7px; }
-  .bed-1 { background-color: #f0c4a4; border-color: #d09268; background-image: repeating-linear-gradient(0deg, transparent, transparent 5px, rgba(120, 60, 20, 0.18) 5px, rgba(120, 60, 20, 0.18) 6px); }
-  .bed-2 { background-color: #b7d0e8; border-color: #7eabc9; background-image: repeating-linear-gradient(90deg, transparent, transparent 5px, rgba(30, 70, 110, 0.18) 5px, rgba(30, 70, 110, 0.18) 6px); }
-  .bed-3 { background-color: #e4c6e6; border-color: #c48fca; background-image: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(90, 40, 100, 0.16) 5px, rgba(90, 40, 100, 0.16) 6px); }
-  .bed-4 { background-color: #f0e1a6; border-color: #d2bc6e; background-image: repeating-linear-gradient(-45deg, transparent, transparent 5px, rgba(110, 80, 10, 0.18) 5px, rgba(110, 80, 10, 0.18) 6px); }
-  .bed-5 { background-color: #c9e3dc; border-color: #7eafa3; background-image: radial-gradient(rgba(20, 90, 80, 0.22) 0.7px, transparent 0.85px); background-size: 7px 7px; }
-  .bed-6 { background-color: #e7c3b4; border-color: #c48972; background-image: repeating-linear-gradient(0deg, transparent, transparent 5px, rgba(120, 50, 30, 0.16) 5px, rgba(120, 50, 30, 0.16) 6px); }
-  .bed-7 { background-color: #d5d3ea; border-color: #9a96c4; background-image: repeating-linear-gradient(90deg, transparent, transparent 5px, rgba(50, 40, 110, 0.16) 5px, rgba(50, 40, 110, 0.16) 6px); }
-  .board[data-size="7"], .board[data-size="8"] { gap: 4px; }
-  .board[data-size="7"] .cell, .board[data-size="8"] .cell { border-radius: 8px; }
-  .board[data-size="7"] .verdict, .board[data-size="8"] .verdict { width: 12px; height: 12px; top: 1px; right: 1px; }
-  .picks { display: flex; flex-direction: column; gap: 8px; }
-  .pick { display: grid; grid-template-columns: 4.6em 1fr; align-items: center; gap: 8px; }
-  .pick-label {
-    font: 600 12px/1 "Segoe UI", system-ui, sans-serif;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--brass);
-  }
-  .pick-row { display: flex; gap: 6px; }
-  .pick-row button {
-    flex: 1;
-    min-height: 44px;
-    min-width: 0;
-    padding: 0 4px;
-    border-radius: 12px;
-    border: 2px solid var(--ink);
-    background: var(--card);
-    color: var(--ink);
-    font: 600 15px/1 "Segoe UI", system-ui, sans-serif;
-    cursor: pointer;
-  }
-  .pick-row button[aria-pressed="true"] { background: var(--ink); color: #fffaf3; }
-  .pick-row button:active { transform: translateY(1px); }
-  .cell.is-conflict { border-color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad); }
-  .cell.is-right { outline: 3px solid #146c36; outline-offset: 1px; }
-  .cell.is-wrong { outline: 3px solid var(--bad); outline-offset: 1px; }
+  .cell:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .cell.is-wrong { outline: 3px solid #c2410c; outline-offset: -4px; z-index: 3; }
+  .cell.is-hint { outline: 2px dashed var(--ink); outline-offset: -5px; z-index: 3; }
+  .cell.is-move { outline: 3px solid var(--ink); outline-offset: -4px; z-index: 3; }
   .cell.is-shake { animation: crown-shake 0.32s ease; }
   @keyframes crown-shake {
     0%, 100% { transform: translateX(0); }
@@ -154,28 +143,77 @@
     60% { transform: translateX(-3px); }
     80% { transform: translateX(2px); }
   }
-  .crown { width: 58%; height: 58%; color: #5c3b08; }
-  .cross { width: 40%; height: 40%; color: #3f3934; }
-  .verdict {
-    position: absolute;
-    top: 3px;
-    right: 3px;
-    width: 16px;
-    height: 16px;
+  .bed-0 { background-color: #E69F00; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M0%203h12M0%209h12%22%20stroke%3D%22%236a3d00%22%20stroke-width%3D%222.4%22%2F%3E%3C%2Fsvg%3E"); }
+  .bed-1 { background-color: #56B4E9; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Ccircle%20cx%3D%223%22%20cy%3D%223%22%20r%3D%221.8%22%20fill%3D%22%230b4e72%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%221.8%22%20fill%3D%22%230b4e72%22%2F%3E%3C%2Fsvg%3E"); }
+  .bed-2 { background-color: #009E73; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M3%200v12M9%200v12%22%20stroke%3D%22%23e9fff7%22%20stroke-width%3D%222.4%22%2F%3E%3C%2Fsvg%3E"); }
+  .bed-3 { background-color: #F0E442; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M-2%204l12%2012M-2-4l12%2012M4-2l12%2012%22%20stroke%3D%22%236a5600%22%20stroke-width%3D%222.2%22%2F%3E%3C%2Fsvg%3E"); }
+  .bed-4 { background-color: #0072B2; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M14%204L2%2016M14-4L-4%2014M8%2016L20%204%22%20stroke%3D%22%23e8f5ff%22%20stroke-width%3D%222.2%22%2F%3E%3C%2Fsvg%3E"); }
+  .bed-5 { background-color: #D55E00; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M0%200l12%2012M12%200L0%2012%22%20stroke%3D%22%234d1e00%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+  .bed-6 { background-color: #CC79A7; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M0%200h6v6H0zM6%206h6v6H6z%22%20fill%3D%22%235c2042%22%2F%3E%3C%2Fsvg%3E"); }
+  .bed-7 { background-color: #3A3532; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%2210%22%3E%3Cpath%20d%3D%22M0%206c2.5-4%205.5-4%208%200s5.5%204%208%200%22%20fill%3D%22none%22%20stroke%3D%22%23f4efe4%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+  .no-patterns .bed-0, .no-patterns .bed-1, .no-patterns .bed-2, .no-patterns .bed-3,
+  .no-patterns .bed-4, .no-patterns .bed-5, .no-patterns .bed-6, .no-patterns .bed-7 { background-image: none; }
+  .board.has-photo .cell.is-open { background-color: transparent; background-image: none; }
+    .board:not(.has-photo) .cell.is-open { background-blend-mode: lighten; }
+  .crown, .cross { position: relative; z-index: 2; }
+  .crown {
+    width: 58%;
+    height: 58%;
+    color: #f3c84a;
+    filter: drop-shadow(0 0 1px #fffaf3) drop-shadow(0 0 1px #2a2118);
   }
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .wide { grid-column: 1 / -1; }
-  .actions button, .settle button {
-    min-height: 52px;
-    border-radius: 14px;
+  .cross {
+    width: 42%;
+    height: 42%;
+    color: #2a2118;
+    filter: drop-shadow(0 0 1px #fffaf3);
+  }
+  .picks { display: flex; flex-direction: column; gap: 8px; }
+  .pick { display: grid; grid-template-columns: 4.6em 1fr; align-items: center; gap: 8px; }
+  .pick-label, .text-btn, .modes button, .actions button, .hint-card button, .sheet button, .pick-row button {
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .pick-label {
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brass);
+  }
+  .pick-row { display: flex; gap: 6px; }
+  .pick-row button, .modes button, .actions button, .hint-card button, .sheet button, .text-btn {
+    min-height: 44px;
+    border-radius: 12px;
     border: 2px solid var(--ink);
     background: var(--card);
     color: var(--ink);
-    font: 600 17px/1 "Segoe UI", system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 15px;
     cursor: pointer;
   }
+  .pick-row button { flex: 1; min-width: 0; padding: 0 4px; }
+  .pick-row button[aria-pressed="true"], .modes button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+  .modes { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .modes button { padding: 0 12px; }
+  .hint-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(70, 48, 20, 0.08);
+  }
+  .hint-kicker {
+    margin: 0 0 4px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--brass);
+  }
+  .hint-card p { margin: 0; }
+  .hint-card button { margin-top: 10px; padding: 0 12px; background: transparent; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .actions .wide { grid-column: 1 / -1; }
   .actions button:disabled { opacity: 0.38; cursor: default; }
-  .actions button:active:not(:disabled), .settle button:active { transform: translateY(1px); }
   .settle:not([hidden]) {
     display: flex;
     align-items: center;
@@ -186,15 +224,78 @@
     padding: 8px 8px 8px 16px;
     box-shadow: 0 8px 24px rgba(70, 48, 20, 0.08);
   }
-  .settle p { margin: 0; font-size: 16px; }
+  .settle p { margin: 0; }
   .settle button {
     min-height: 44px;
     padding: 0 16px;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
     background: var(--ink);
-    color: #fffaf3;
+    color: var(--card);
+    font: 600 16px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
   }
+  .text-btn {
+    border: 0;
+    background: transparent;
+    color: var(--brass);
+    min-height: 36px;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: var(--paper);
+    overflow: auto;
+    padding:
+      calc(16px + env(safe-area-inset-top))
+      calc(18px + env(safe-area-inset-right))
+      calc(28px + env(safe-area-inset-bottom))
+      calc(18px + env(safe-area-inset-left));
+  }
+  .sheet-inner { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .sheet h2 { margin: 0; font-size: 30px; line-height: 1.1; }
+  .sheet h3 { margin: 18px 0 6px; font-size: 22px; }
+  .sheet p { margin: 0; }
+  .sheet-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .guide-step { padding-bottom: 8px; border-bottom: 1px solid rgba(42, 36, 32, 0.12); }
+  .mini {
+    display: grid;
+    width: max-content;
+    margin: 10px 0 6px;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--edge);
+  }
+  .mini b {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    font-weight: 500;
+  }
+  .mini .crown, .mini .cross { width: 18px; height: 18px; }
+  .mini b.is-hint { outline: 2px dashed var(--ink); outline-offset: -4px; }
+  .caption { color: var(--muted); font-size: 15px; }
+  .choice { display: flex; flex-direction: column; gap: 8px; }
+  .choice label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-weight: 600;
+  }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 10px; }
+  .thumb { width: 96px; display: flex; flex-direction: column; gap: 4px; }
+  .thumb img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; background: #ddd; }
+  .thumb button { min-height: 36px; font-size: 13px; padding: 0 6px; }
+  .file-btn { align-self: flex-start; padding: 0 14px; }
   @media (prefers-reduced-motion: reduce) {
-    .cell, .actions button, .settle button { transition: none; }
     .cell.is-shake { animation: none; }
   }
 </style>
@@ -202,9 +303,19 @@
 <body>
   <main class="app">
     <header>
-      <p class="eyebrow" id="eyebrow">Five beds</p>
-      <h1>Crown Garden</h1>
-      <p class="rules">Place one crown in each row, each column, and each colored bed. Crowns cannot touch, even at a corner. A right crown glows; a wrong one is marked. The × is only your note. Every garden has one solution and a clear first step.</p>
+      <div class="title-row">
+        <h1>Crown Garden</h1>
+        <button id="open-picture" class="text-btn" type="button">Picture</button>
+      </div>
+      <div class="topbar">
+        <p id="level-name" class="level-name">Easy</p>
+        <p id="eyebrow" class="eyebrow">Five beds</p>
+        <div class="meters">
+          <p id="score" class="score">0 pts</p>
+          <div id="hearts" class="hearts" role="img" aria-label="3 of 3 hearts left"></div>
+        </div>
+      </div>
+      <p class="rules">One crown in each row, column, and bed. Crowns cannot touch, even at a corner.</p>
     </header>
     <div class="picks">
       <div class="pick">
@@ -227,1255 +338,1267 @@
     </div>
     <p id="status" class="status" aria-live="polite"></p>
     <div class="frame">
-      <div id="board" class="board" role="group" aria-label="Garden grid"></div>
+      <div id="board" class="board" role="group" aria-label="Garden grid">
+        <div id="photo" class="photo" hidden></div>
+      </div>
     </div>
     <div id="win" class="settle" hidden>
-      <p>Settled.</p>
+      <p id="win-text">Settled.</p>
       <button id="next" type="button">Next</button>
     </div>
+    <div id="hint-card" class="hint-card" hidden>
+      <p id="hint-kicker" class="hint-kicker"></p>
+      <p id="hint-text"></p>
+      <button id="hint-guide" type="button">See this step in the logic guide</button>
+    </div>
+    <div class="modes" role="group" aria-label="Mark">
+      <button id="mode-notes" type="button" aria-pressed="true">× Notes</button>
+      <button id="mode-crown" type="button" aria-pressed="false">Crown</button>
+      <button id="open-guide" type="button">Logic guide</button>
+    </div>
     <div class="actions">
-      <button id="new-puzzle" type="button" class="wide">New puzzle</button>
+      <button id="hint-btn" type="button" class="wide">Hint · 2 free</button>
       <button id="undo" type="button">Undo</button>
       <button id="reset" type="button">Reset</button>
+      <button id="new-puzzle" type="button">New puzzle</button>
     </div>
   </main>
-  <noscript><p style="padding:16px">Crown Garden needs JavaScript to play. Open this file in a phone or desktop browser.</p></noscript>
+  <div id="guide" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="sheet-inner">
+      <div class="sheet-top">
+        <h2 id="guide-title">Logic guide</h2>
+        <button id="close-guide" type="button">Close</button>
+      </div>
+      <p>These are the steps the garden is built from, simplest first. Every puzzle can be finished with them alone. Nothing here asks you to guess.</p>
+      <div id="guide-body"></div>
+    </div>
+  </div>
+  <div id="picture-sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="picture-title">
+    <div class="sheet-inner">
+      <div class="sheet-top">
+        <h2 id="picture-title">Picture</h2>
+        <button id="close-picture" type="button">Close</button>
+      </div>
+      <p>Pictures stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once.</p>
+      <label class="switch">
+        <span>Bed patterns</span>
+        <input id="patterns" type="checkbox" checked>
+      </label>
+      <p class="caption">Patterns are on so each bed has its own texture, not only a color. Turn them off if you prefer color alone.</p>
+      <div class="choice" role="radiogroup" aria-label="Which picture to show">
+        <label><input type="radio" name="picture-mode" value="off" checked> No picture</label>
+        <label><input type="radio" name="picture-mode" value="pinned"> Pinned picture</label>
+        <label><input type="radio" name="picture-mode" value="random"> Random each garden</label>
+      </div>
+      <button id="add-pictures" class="file-btn" type="button">Add pictures</button>
+      <input id="picture-files" type="file" accept="image/*" multiple hidden>
+      <div id="thumbs" class="thumbs"></div>
+      <p id="picture-note" class="caption"></p>
+    </div>
+  </div>
+  <noscript><p style="padding:16px">Crown Garden needs JavaScript to play.</p></noscript>
+<script src="engine.js"></script>
 <script>
-/* Sizes 5–8. Level is how much deduction the logic solver needs, not the
-   board size. Every kept garden has one legal crown placement, a clear first
-   step, and a full solve from singles, line-confined beds, touches, and
-   cells that would empty a bed. A worker refills an IndexedDB stock per size
-   and level. If either is missing, the page falls back to an idle local queue. */
-const PAGE_SCRIPT = (typeof document !== "undefined" && document.currentScript && document.currentScript.textContent) || "";
-const HANDMADE = {
-  id: "garden-5-b",
-  size: 5,
-  regions: [
-    [3, 0, 1, 1, 1],
-    [3, 0, 1, 1, 1],
-    [3, 0, 2, 2, 2],
-    [3, 3, 2, 4, 2],
-    [3, 3, 2, 4, 2]
-  ]
-};
-const SIZES = [5, 6, 7, 8];
-const LEVELS = ["easy", "medium", "hard"];
-const SIZE_NAME = { 5: "Five", 6: "Six", 7: "Seven", 8: "Eight" };
-const STOCK_MAX = 4;
-const STORE_KEY = "crown-garden-queue-v3";
-const DB_NAME = "crown-garden";
-const DB_VERSION = 1;
+(function () {
+  "use strict";
+  var engine = globalThis.CrownEngine;
+  if (!engine) return;
 
-/*worker*/
-const ATTEMPT_CAP = 16;
-const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const PACKS = {};
+  var SIZES = [5, 6, 7, 8];
+  var LEVELS = ["easy", "medium", "hard"];
+  var SIZE_NAME = { 5: "Five", 6: "Six", 7: "Seven", 8: "Eight" };
+  var LEVEL_NAME = { easy: "Easy", medium: "Medium", hard: "Hard" };
+  var STOCK_MAX = 4;
+  var PHOTO_CAP = 24;
+  var STORE_KEY = "crown-garden-queue-v4";
+  var SETTINGS_KEY = "crown-garden-settings";
+  var SCORE_KEY = "crown-garden-score";
+  var DB_NAME = "crown-garden";
+  var DB_VERSION = 2;
 
-function Rng(seed) { this.a = seed >>> 0; }
-Rng.prototype.next = function () {
-  this.a = (this.a + 0x6D2B79F5) >>> 0;
-  let t = Math.imul(this.a ^ (this.a >>> 15), 1 | this.a);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+  var CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="#2a2118" stroke-width="1.2" stroke-linejoin="round" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
+  var CROSS = '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 
-function buildPack(n) {
-  if (PACKS[n]) return PACKS[n];
-  const list = [];
-  const used = new Uint8Array(n);
-  const cols = new Array(n);
-  (function rec(row) {
-    if (row === n) { list.push(cols.slice()); return; }
-    for (let c = 0; c < n; c++) {
-      if (used[c] || (row && Math.abs(cols[row - 1] - c) < 2)) continue;
-      used[c] = 1;
-      cols[row] = c;
-      rec(row + 1);
-      used[c] = 0;
-    }
-  })(0);
-  const byCell = Array.from({ length: n * n }, () => []);
-  for (let k = 0; k < list.length; k++) {
-    const p = list[k];
-    for (let r = 0; r < n; r++) byCell[r * n + p[r]].push(k);
-  }
-  PACKS[n] = { n, list, byCell };
-  return PACKS[n];
-}
+  var GUIDE = [
+    { id: "single", title: "One crown in each line and bed", body: "Every row needs one crown, every column needs one, and every bed needs one. When a row, a column, or a bed has only one square left, that square is the crown.",
+      caption: "The row has one square left.", n: 4,
+      beds: [0,0,0,1, 2,2,1,1, 2,3,3,1, 2,3,3,3],
+      marks: ["x","h","x","x", "", "", "", "", "", "", "", "", "", "", "", ""] },
+    { id: "one-cell", title: "A one-cell bed", body: "A bed that is a single square has nowhere else to put its crown. Place it, then the rest of its row, its column, and every square that touches it can take an ×.",
+      caption: "The orange square is the whole bed.", n: 4,
+      beds: [0,1,1,1, 2,2,2,1, 2,3,3,3, 2,3,3,4],
+      marks: ["c","","","", "", "", "", "", "", "", "", "", "", "", "", ""] },
+    { id: "touch", title: "Crowns cannot touch", body: "Two crowns cannot touch, not even at a corner. After you place a crown, every surrounding square is out. If every open square of a bed would touch some square, that square is out too: the bed's crown would bump it wherever it sits.",
+      caption: "The eight squares around a crown are out.", n: 3,
+      beds: [1,1,1, 2,0,2, 3,3,3],
+      marks: ["x","x","x", "x","c","x", "x","x","x"] },
+    { id: "confined", title: "A bed in one line", body: "If all the open squares of a bed sit in one row, that row's crown belongs to the bed. Cross out every other bed in that row. A bed that sits in a single column works the same way.",
+      caption: "The blue bed owns this row.", n: 4,
+      beds: [4,4,1,2, 3,3,1,2, 3,0,0,2, 3,0,5,5],
+      marks: ["h","h","x","x", "", "", "", "", "", "", "", "", "", "", "", ""] },
+    { id: "subset", title: "Several beds in the same lines", body: "The same idea stretches. If two beds fit only inside the same two rows, those rows belong to those two beds. Cross out every other bed there. Three beds in three columns work the same way. When the count of beds matches the count of lines, the lines are taken.",
+      caption: "Two beds fill two columns.", n: 4,
+      beds: [0,1,2,2, 1,0,2,3, 0,1,3,3, 1,0,3,4],
+      marks: ["h","h","", "", "h","h","", "", "h","h","", "", "h","h","", ""] },
+    { id: "wipeout", title: "Do not strand a bed", body: "Picture a crown on a square. It would clear its row, its column, and every touching square. If that leaves another bed with no square at all, the crown cannot go there. Mark the square with an ×.",
+      caption: "A crown on the marked square would wipe out the coral bed.", n: 4,
+      beds: [5,1,1,2, 3,3,5,2, 3,0,0,2, 3,0,4,4],
+      marks: ["","", "h","", "", "", "", "", "", "", "", "", "", "", "", ""] },
+    { id: "split", title: "Split beds", body: "On a hard garden, one bed can break into separate pieces. The pieces share a color and a pattern, and they hold one crown between them, not one each. Count the pieces together. If one piece is fully crossed out, the crown is in the other. If the pieces together sit in one line, that line is theirs. A lone square is not the crown by itself when its color continues somewhere else.",
+      caption: "The coral pieces are one bed.", n: 4,
+      beds: [5,5,1,1, 5,2,2,1, 3,3,2,4, 5,3,4,4],
+      marks: ["h","h","","", "h","","","", "", "", "", "", "h", "", "", ""] }
+  ];
 
-function regionKey(regions) {
-  return regions.map((row) => row.join(",")).join(";");
-}
+  var memory = { size: 5, level: "easy", seeds: {}, buckets: {} };
+  var db = null;
+  var worker = null;
+  var workerJob = null;
+  var jobSeq = 0;
+  var booted = false;
+  var pendingPlay = null;
+  var showPuzzle = null;
+  var photos = [];
+  var photoUrls = {};
+  var settings = loadSettings();
+  var score = loadScore();
 
-function flatten(regions) {
-  const n = regions.length;
-  const grid = new Int8Array(n * n);
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) grid[r * n + c] = regions[r][c];
-  }
-  return grid;
-}
-
-/* Human deductions. Returns crowns plus how hard the chain was, or null. */
-function solveLogic(regions) {
-  const n = regions.length;
-  const cells = n * n;
-  const grid = flatten(regions);
-  const open = new Uint8Array(cells).fill(1);
-  const crown = new Uint8Array(cells);
-  let crowns = 0;
-  let passes = 0;
-  let hypothesis = 0;
-  let one = false;
-  let line = false;
-  const tally = Array(n).fill(0);
-  const rowOne = Array(n).fill(true);
-  const colOne = Array(n).fill(true);
-  const rowAt = Array(n).fill(-1);
-  const colAt = Array(n).fill(-1);
-  for (let i = 0; i < cells; i++) {
-    const g = grid[i];
-    if (g < 0 || g >= n) return null;
-    tally[g]++;
-    const r = (i / n) | 0;
-    const c = i % n;
-    if (rowAt[g] < 0) rowAt[g] = r;
-    else if (rowAt[g] !== r) rowOne[g] = false;
-    if (colAt[g] < 0) colAt[g] = c;
-    else if (colAt[g] !== c) colOne[g] = false;
-  }
-  for (let g = 0; g < n; g++) {
-    if (!tally[g]) return null;
-    if (tally[g] === 1) one = true;
-    if (rowOne[g] || colOne[g]) line = true;
+  function loadSettings() {
+    var fallback = { patterns: true, pictureMode: "off", pinnedId: null };
+    try {
+      var raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return fallback;
+      var data = JSON.parse(raw);
+      return {
+        patterns: data.patterns !== false,
+        pictureMode: data.pictureMode === "pinned" || data.pictureMode === "random" ? data.pictureMode : "off",
+        pinnedId: data.pinnedId == null ? null : data.pinnedId
+      };
+    } catch (e) { return fallback; }
   }
 
-  function place(i) {
-    if (crown[i]) return true;
-    if (!open[i]) return false;
-    crown[i] = 1;
-    crowns++;
-    const r = (i / n) | 0;
-    const c = i % n;
-    const g = grid[i];
-    for (let k = 0; k < cells; k++) {
-      if (k === i) continue;
-      const rr = (k / n) | 0;
-      const cc = k % n;
-      if (rr === r || cc === c || grid[k] === g || Math.max(Math.abs(rr - r), Math.abs(cc - c)) === 1) {
-        if (crown[k]) return false;
-        open[k] = 0;
-      }
-    }
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* the visit still keeps them */ }
+  }
+
+  function loadScore() {
+    try { return Math.max(0, localStorage.getItem(SCORE_KEY) | 0); }
+    catch (e) { return 0; }
+  }
+
+  function saveScore() {
+    try { localStorage.setItem(SCORE_KEY, String(score)); } catch (e) { /* shown for this visit */ }
+  }
+
+  function storage() {
+    try { return localStorage; } catch (e) { return null; }
+  }
+
+  function bucketKey(size, level) { return size + ":" + level; }
+
+  function bucket(size, level) {
+    var key = bucketKey(size, level);
+    if (!memory.buckets[key]) memory.buckets[key] = { puzzles: [] };
+    return memory.buckets[key];
+  }
+
+  function regionKey(regions) { return engine.regionKey(regions); }
+
+  function admitPuzzle(list, made, max) {
+    if (!made || !made.regions) return false;
+    if (list.length >= max) return false;
+    var regions = engine.cleanRegions(made.regions, made.size);
+    if (!regions || !engine.checkShape(regions, made.level).ok) return false;
+    var key = regionKey(regions);
+    for (var i = 0; i < list.length; i++) if (regionKey(list[i].regions) === key) return false;
+    list.push({ seed: made.seed | 0, size: made.size, level: made.level, regions: regions });
     return true;
   }
 
-  function singles(groupOf) {
-    for (let g = 0; g < n; g++) {
-      let hasCrown = false;
-      let only = -1;
-      let count = 0;
-      for (let i = 0; i < cells; i++) {
-        if (groupOf(i) !== g) continue;
-        if (crown[i]) hasCrown = true;
-        else if (open[i]) { only = i; count++; }
-      }
-      if (hasCrown) continue;
-      if (!count) return false;
-      if (count === 1 && !place(only)) return false;
-    }
-    return true;
+  function usable(item) {
+    if (!item) return false;
+    var regions = engine.cleanRegions(item.regions, item.size);
+    if (!regions) return false;
+    item.regions = regions;
+    return engine.keeps(regions, item.level);
   }
 
-  function confined() {
-    for (let g = 0; g < n; g++) {
-      let hasCrown = false;
-      let row = -1;
-      let col = -1;
-      let sameRow = true;
-      let sameCol = true;
-      let any = false;
-      for (let i = 0; i < cells; i++) {
-        if (grid[i] !== g) continue;
-        if (crown[i]) hasCrown = true;
-        if (!open[i] || crown[i]) continue;
-        any = true;
-        const r = (i / n) | 0;
-        const c = i % n;
-        if (row < 0) row = r;
-        else if (row !== r) sameRow = false;
-        if (col < 0) col = c;
-        else if (col !== c) sameCol = false;
+  function persist() {
+    if (db) return;
+    var box = storage();
+    if (!box) return;
+    try {
+      var buckets = {};
+      for (var key in memory.buckets) {
+        buckets[key] = { puzzles: memory.buckets[key].puzzles.map(function (item) {
+          return { seed: item.seed, size: item.size, level: item.level, regions: item.regions };
+        }) };
       }
-      if (hasCrown || !any) continue;
-      if (sameRow) {
-        for (let c = 0; c < n; c++) {
-          const i = row * n + c;
-          if (grid[i] !== g && open[i]) open[i] = 0;
-        }
-      }
-      if (sameCol) {
-        for (let r = 0; r < n; r++) {
-          const i = r * n + col;
-          if (grid[i] !== g && open[i]) open[i] = 0;
-        }
-      }
-    }
+      box.setItem(STORE_KEY, JSON.stringify({
+        size: memory.size, level: memory.level, seeds: memory.seeds, buckets: buckets,
+        current: memory.current || null
+      }));
+    } catch (e) { /* the in-memory queue still lasts this visit */ }
   }
 
-  function emptiesBed(i) {
-    const r = (i / n) | 0;
-    const c = i % n;
-    const mine = grid[i];
-    for (let reg = 0; reg < n; reg++) {
-      if (reg === mine) continue;
-      let settled = false;
-      let survivor = false;
-      for (let k = 0; k < cells; k++) {
-        if (grid[k] !== reg) continue;
-        if (crown[k]) { settled = true; break; }
-        if (!open[k]) continue;
-        const rr = (k / n) | 0;
-        const cc = k % n;
-        if (!(rr === r || cc === c || Math.max(Math.abs(rr - r), Math.abs(cc - c)) === 1)) survivor = true;
+  function requestToPromise(request) {
+    return new Promise(function (resolve, reject) {
+      request.onsuccess = function () { resolve(request.result); };
+      request.onerror = function () { reject(request.error); };
+    });
+  }
+
+  function transactionDone(tx) {
+    return new Promise(function (resolve, reject) {
+      tx.oncomplete = function () { resolve(); };
+      tx.onerror = function () { reject(tx.error); };
+      tx.onabort = function () { reject(tx.error || new Error("aborted")); };
+    });
+  }
+
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      if (typeof indexedDB === "undefined") { reject(new Error("no indexedDB")); return; }
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        reject(new Error("indexedDB timeout"));
+      }, 1500);
+      var request;
+      try { request = indexedDB.open(DB_NAME, DB_VERSION); }
+      catch (e) { clearTimeout(timer); reject(e); return; }
+      request.onupgradeneeded = function () {
+        var base = request.result;
+        if (!base.objectStoreNames.contains("puzzles")) {
+          var store = base.createObjectStore("puzzles", { keyPath: "id", autoIncrement: true });
+          store.createIndex("bucket", "bucket");
+        }
+        if (!base.objectStoreNames.contains("meta")) base.createObjectStore("meta", { keyPath: "key" });
+        if (!base.objectStoreNames.contains("photos")) base.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
+      };
+      request.onsuccess = function () {
+        if (settled) { request.result.close(); return; }
+        settled = true;
+        clearTimeout(timer);
+        resolve(request.result);
+      };
+      request.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(request.error);
+      };
+    });
+  }
+
+  function restoreLocal() {
+    var box = storage();
+    if (!box) return;
+    try {
+      var raw = box.getItem(STORE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (SIZES.indexOf(data.size) >= 0) memory.size = data.size;
+      if (LEVELS.indexOf(data.level) >= 0) memory.level = data.level;
+      if (data.seeds) {
+        for (var s = 0; s < SIZES.length; s++) {
+          var n = SIZES[s];
+          var value = data.seeds[n] || data.seeds[String(n)];
+          if ((value | 0) > 0) memory.seeds[n] = value | 0;
+        }
       }
-      if (!settled && !survivor) return true;
+      if (data.buckets) {
+        for (var key in data.buckets) {
+          var parts = key.split(":");
+          var size = parts[0] | 0;
+          var level = parts[1];
+          if (SIZES.indexOf(size) < 0 || LEVELS.indexOf(level) < 0) continue;
+          var list = data.buckets[key].puzzles || [];
+          var home = bucket(size, level);
+          for (var i = 0; i < list.length; i++) {
+            var regions = engine.cleanRegions(list[i].regions, size);
+            if (!regions || !engine.checkShape(regions, level).ok) continue;
+            admitPuzzle(home.puzzles, { seed: list[i].seed | 0, size: size, level: level, regions: regions }, STOCK_MAX);
+          }
+        }
+      }
+      var current = data.current;
+      var currentRegions = current && engine.cleanRegions(current.regions, current.size);
+      if (currentRegions && LEVELS.indexOf(current.level) >= 0 && engine.checkShape(currentRegions, current.level).ok) {
+        memory.current = { seed: current.seed | 0, size: current.size, level: current.level, regions: currentRegions };
+      }
+    } catch (e) { /* keep the empty queue */ }
+  }
+
+  function saveMeta() {
+    if (!db) { persist(); return Promise.resolve(); }
+    try {
+      var tx = db.transaction("meta", "readwrite");
+      tx.objectStore("meta").put({
+        key: "state",
+        size: memory.size,
+        level: memory.level,
+        seeds: memory.seeds,
+        current: memory.current || null
+      });
+      return transactionDone(tx).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  function persistItem(item) {
+    if (!db) { persist(); return Promise.resolve(); }
+    try {
+      var tx = db.transaction("puzzles", "readwrite");
+      var request = tx.objectStore("puzzles").add({
+        bucket: bucketKey(item.size, item.level),
+        size: item.size,
+        level: item.level,
+        seed: item.seed,
+        regions: item.regions
+      });
+      return requestToPromise(request).then(function (id) {
+        item.id = id;
+        return transactionDone(tx);
+      }).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  function removeId(id) {
+    if (!db || id == null) return;
+    try {
+      var tx = db.transaction("puzzles", "readwrite");
+      tx.objectStore("puzzles").delete(id);
+    } catch (e) { /* it can linger until the next purge */ }
+  }
+
+  function loadDb() {
+    var metaTx = db.transaction("meta", "readonly");
+    return requestToPromise(metaTx.objectStore("meta").get("state")).then(function (meta) {
+      if (meta) {
+        if (SIZES.indexOf(meta.size) >= 0) memory.size = meta.size;
+        if (LEVELS.indexOf(meta.level) >= 0) memory.level = meta.level;
+        if (meta.seeds) {
+          for (var s = 0; s < SIZES.length; s++) {
+            var n = SIZES[s];
+            var value = meta.seeds[n] || meta.seeds[String(n)];
+            if ((value | 0) > 0) memory.seeds[n] = value | 0;
+          }
+        }
+        var current = meta.current;
+        var regions = current && engine.cleanRegions(current.regions, current.size);
+        if (regions && LEVELS.indexOf(current.level) >= 0 && engine.checkShape(regions, current.level).ok) {
+          memory.current = { seed: current.seed | 0, size: current.size, level: current.level, regions: regions };
+        }
+      }
+      var tx = db.transaction("puzzles", "readonly");
+      return requestToPromise(tx.objectStore("puzzles").getAll());
+    }).then(function (rows) {
+      var seen = {};
+      rows = rows || [];
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        var regions = engine.cleanRegions(row.regions, row.size);
+        var shapeOk = regions && engine.checkShape(regions, row.level).ok;
+        if (!shapeOk || SIZES.indexOf(row.size) < 0 || LEVELS.indexOf(row.level) < 0) {
+          removeId(row.id);
+          continue;
+        }
+        var home = bucket(row.size, row.level);
+        var key = regionKey(regions);
+        if (home.puzzles.length >= STOCK_MAX || seen[key]) { removeId(row.id); continue; }
+        seen[key] = true;
+        home.puzzles.push({ id: row.id, seed: row.seed | 0, size: row.size, level: row.level, regions: regions });
+      }
+    });
+  }
+
+  function loadPhotos() {
+    if (!db) return Promise.resolve();
+    try {
+      var tx = db.transaction("photos", "readonly");
+      return requestToPromise(tx.objectStore("photos").getAll()).then(function (rows) {
+        photos = rows || [];
+        if (settings.pinnedId != null && !photos.some(function (photo) { return photo.id === settings.pinnedId; })) {
+          settings.pinnedId = null;
+          if (settings.pictureMode === "pinned") settings.pictureMode = "off";
+          saveSettings();
+        }
+      }).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  function addPhotoBlob(blob) {
+    if (photos.length >= PHOTO_CAP) return Promise.resolve(false);
+    if (!db) {
+      photos.push({ id: "m" + Date.now() + photos.length, blob: blob, created: Date.now() });
+      return Promise.resolve(true);
+    }
+    try {
+      var tx = db.transaction("photos", "readwrite");
+      var request = tx.objectStore("photos").add({ blob: blob, created: Date.now() });
+      return requestToPromise(request).then(function (id) {
+        photos.push({ id: id, blob: blob, created: Date.now() });
+        return true;
+      });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
+  function deletePhoto(id) {
+    photos = photos.filter(function (photo) { return photo.id !== id; });
+    if (photoUrls[id]) { URL.revokeObjectURL(photoUrls[id]); delete photoUrls[id]; }
+    if (settings.pinnedId === id) {
+      settings.pinnedId = null;
+      if (settings.pictureMode === "pinned") settings.pictureMode = "off";
+      saveSettings();
+    }
+    if (!db || String(id).charAt(0) === "m") return Promise.resolve();
+    try {
+      var tx = db.transaction("photos", "readwrite");
+      tx.objectStore("photos").delete(id);
+      return transactionDone(tx).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  function takeSeed(size) {
+    var next = (memory.seeds[size] | 0) + 1;
+    memory.seeds[size] = next;
+    return next;
+  }
+
+  function stockRoom(made) {
+    if (!made) return null;
+    var home = bucket(made.size, made.level);
+    if (!admitPuzzle(home.puzzles, made, STOCK_MAX)) return null;
+    var item = home.puzzles[home.puzzles.length - 1];
+    persistItem(item);
+    return item;
+  }
+
+  function discard(item) {
+    if (item && item.id != null) removeId(item.id);
+  }
+
+  function takeReady(size, level) {
+    var home = bucket(size, level);
+    while (home.puzzles.length) {
+      var next = home.puzzles.shift();
+      discard(next);
+      if (usable(next)) return next;
+    }
+    return null;
+  }
+
+  function needsMore() {
+    if (pendingPlay && !bucket(pendingPlay.size, pendingPlay.level).puzzles.length) return true;
+    for (var s = 0; s < SIZES.length; s++) {
+      for (var i = 0; i < LEVELS.length; i++) {
+        if (bucket(SIZES[s], LEVELS[i]).puzzles.length < STOCK_MAX) return true;
+      }
     }
     return false;
   }
 
-  for (let guard = 0; guard < cells; guard++) {
-    const beforeCrowns = crowns;
-    let beforeOpen = 0;
-    for (let i = 0; i < cells; i++) beforeOpen += open[i];
-    if (!singles((i) => (i / n) | 0)) return null;
-    if (!singles((i) => i % n)) return null;
-    if (!singles((i) => grid[i])) return null;
-    confined();
-    for (let i = 0; i < cells; i++) {
-      if (open[i] && !crown[i] && emptiesBed(i)) { open[i] = 0; hypothesis++; }
+  function bucketOrder() {
+    var keys = [[memory.size, memory.level]];
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i] !== memory.level) keys.push([memory.size, LEVELS[i]]);
+    for (var s = 0; s < SIZES.length; s++) {
+      if (SIZES[s] === memory.size) continue;
+      for (var j = 0; j < LEVELS.length; j++) keys.push([SIZES[s], LEVELS[j]]);
     }
-    let afterOpen = 0;
-    for (let i = 0; i < cells; i++) afterOpen += open[i];
-    if (crowns === beforeCrowns && afterOpen === beforeOpen) break;
-    passes++;
+    return keys;
   }
-  if (crowns !== n) return null;
-  const found = [];
-  for (let i = 0; i < cells; i++) if (crown[i]) found.push(i);
-  return { cells: found, passes, hypothesis, one, line };
-}
 
-function obviousStart(regions) {
-  const solved = solveLogic(regions);
-  return !!(solved && (solved.one || solved.line));
-}
-
-function levelOf(solved) {
-  if (solved.hypothesis === 0 && solved.one) return "easy";
-  if (solved.hypothesis <= 3) return "medium";
-  return "hard";
-}
-
-function countSolutions(regions) {
-  const n = regions.length;
-  const pack = buildPack(n);
-  const grid = flatten(regions);
-  let left = 0;
-  let survivor = null;
-  for (let k = 0; k < pack.list.length; k++) {
-    let seen = 0;
-    let bad = false;
-    const place = pack.list[k];
-    for (let r = 0; r < n; r++) {
-      const bit = 1 << grid[r * n + place[r]];
-      if (seen & bit) { bad = true; break; }
-      seen |= bit;
+  function maybeShow(item) {
+    if (!pendingPlay || !item) return;
+    if (item.size !== pendingPlay.size || item.level !== pendingPlay.level) return;
+    if (!usable(item)) {
+      var badHome = bucket(item.size, item.level);
+      var badAt = badHome.puzzles.indexOf(item);
+      if (badAt >= 0) badHome.puzzles.splice(badAt, 1);
+      discard(item);
+      refill();
+      return;
     }
-    if (!bad) { left++; survivor = place; }
+    var home = bucket(item.size, item.level);
+    var index = home.puzzles.indexOf(item);
+    if (index >= 0) home.puzzles.splice(index, 1);
+    discard(item);
+    pendingPlay = null;
+    if (showPuzzle) showPuzzle(item);
+    saveMeta();
   }
-  return { left, survivor };
-}
 
-function attemptPuzzle(pack, rng) {
-  const n = pack.n;
-  const cells = n * n;
-  /* No bed may cover more than about two fifths of the board. Half the
-     attempts also leave one bed as a single cell, which is the easy first move. */
-  const bedMax = Math.max(8, Math.round(cells * 0.40));
-  const freeze = rng.next() < 0.5 ? (rng.next() * n) | 0 : -1;
-  const target = pack.list[(rng.next() * pack.list.length) | 0];
-  const grid = new Int8Array(cells).fill(-1);
-  const size = new Uint8Array(n);
-  for (let r = 0; r < n; r++) {
-    grid[r * n + target[r]] = r;
-    size[r] = 1;
+  function onWorkerMessage(event) {
+    var msg = event.data || {};
+    if (!workerJob || msg.id !== workerJob.id) return;
+    workerJob = null;
+    var item = stockRoom(msg.made);
+    maybeShow(item);
+    refill();
   }
-  const alive = new Uint8Array(pack.list.length).fill(1);
-  const mask = new Uint16Array(pack.list.length);
-  let left = pack.list.length;
-  for (let k = 0; k < pack.list.length; k++) {
-    let bits = 0;
-    let dead = false;
-    const place = pack.list[k];
-    for (let r = 0; r < n; r++) {
-      const id = grid[r * n + place[r]];
-      if (id < 0) continue;
-      const bit = 1 << id;
-      if (bits & bit) { dead = true; break; }
-      bits |= bit;
-    }
-    if (dead) { alive[k] = 0; left--; }
-    else mask[k] = bits;
-  }
-  for (let step = 0; step < cells - n; step++) {
-    let best = -1e9;
-    const moves = [];
-    const unique = left === 1;
-    for (let i = 0; i < cells; i++) {
-      if (grid[i] !== -1) continue;
-      const r = (i / n) | 0;
-      const c = i % n;
-      let neigh = 0;
-      for (let d = 0; d < 4; d++) {
-        const rr = r + DIRS[d][0];
-        const cc = c + DIRS[d][1];
-        if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
-        const g = grid[rr * n + cc];
-        if (g !== -1 && g !== freeze && size[g] < bedMax) neigh |= 1 << g;
-      }
-      if (!neigh) continue;
-      const who = pack.byCell[i];
-      for (let g = 0; g < n; g++) {
-        if ((neigh & (1 << g)) === 0) continue;
-        let killed = 0;
-        const bit = 1 << g;
-        for (let u = 0; u < who.length; u++) {
-          const k = who[u];
-          if (alive[k] && (mask[k] & bit)) killed++;
-        }
-        if (unique && killed) continue;
-        const score = unique ? (100 - size[g]) : killed;
-        if (score > best) best = score;
-        moves.push(i, g, score);
-      }
-    }
-    if (!moves.length) return null;
-    const pool = [];
-    for (let m = 0; m < moves.length; m += 3) if (moves[m + 2] === best) pool.push(m);
-    const pick = pool[(rng.next() * pool.length) | 0];
-    const i = moves[pick];
-    const g = moves[pick + 1];
-    const bit = 1 << g;
-    const who = pack.byCell[i];
-    for (let u = 0; u < who.length; u++) {
-      const k = who[u];
-      if (!alive[k]) continue;
-      if (mask[k] & bit) { alive[k] = 0; left--; }
-      else mask[k] |= bit;
-    }
-    grid[i] = g;
-    size[g]++;
-  }
-  if (left !== 1) return null;
-  let survivor = null;
-  for (let k = 0; k < pack.list.length; k++) if (alive[k]) survivor = pack.list[k];
-  const regions = [];
-  for (let r = 0; r < n; r++) regions.push(Array.from(grid.subarray(r * n, r * n + n)));
-  const solved = solveLogic(regions);
-  if (!solved || !(solved.one || solved.line)) return null;
-  for (let r = 0; r < n; r++) {
-    if (solved.cells.indexOf(r * n + survivor[r]) < 0) return null;
-  }
-  return { regions, level: levelOf(solved), cells: solved.cells, size: n };
-}
 
-function puzzleFromSeed(seed, size) {
-  const n = size || 5;
-  const pack = buildPack(n);
-  const rng = new Rng((Math.imul(n, 0x9E3779B1) ^ (seed >>> 0)) >>> 0);
-  for (let i = 0; i < ATTEMPT_CAP; i++) {
-    const made = attemptPuzzle(pack, rng);
-    if (made) return { seed: seed >>> 0, size: n, regions: made.regions, level: made.level, cells: made.cells };
-  }
-  return null;
-}
-/*endworker*/
-
-const HANDMADE_KEY = regionKey(HANDMADE.regions);
-
-function solutionMask(regions) {
-  const solved = solveLogic(regions);
-  if (!solved) return null;
-  const mask = new Uint8Array(regions.length * regions.length);
-  for (let i = 0; i < solved.cells.length; i++) mask[solved.cells[i]] = 1;
-  return mask;
-}
-
-function selfCheck() {
-  const errors = [];
-  const timings = {};
-  const opening = solveLogic(HANDMADE.regions);
-  const openingCount = countSolutions(HANDMADE.regions);
-  if (!opening || opening.cells.length !== 5) errors.push("opening did not solve");
-  if (!opening || !(opening.one || opening.line)) errors.push("opening has no first step");
-  if (openingCount.left !== 1) errors.push("opening is not unique");
-  if (opening && openingCount.survivor) {
-    for (let r = 0; r < 5; r++) {
-      if (opening.cells.indexOf(r * 5 + openingCount.survivor[r]) < 0) errors.push("opening solver mismatch");
-    }
-  }
-  for (let s = 0; s < SIZES.length; s++) {
-    const n = SIZES[s];
-    const t0 = performance.now();
-    const pack = buildPack(n);
-    const rng = new Rng(9000 + n * 17);
-    const found = { easy: null, medium: null, hard: null };
-    let tries = 0;
-    while (tries < 400 && (!found.easy || !found.medium || !found.hard)) {
-      tries++;
-      const made = attemptPuzzle(pack, rng);
-      if (!made || found[made.level]) continue;
-      const unique = countSolutions(made.regions);
-      if (unique.left !== 1) errors.push(n + " " + made.level + " is not unique");
-      else if (unique.survivor) {
-        for (let r = 0; r < n; r++) {
-          if (made.cells.indexOf(r * n + unique.survivor[r]) < 0) {
-            errors.push(n + " " + made.level + " solver mismatch");
-            break;
-          }
-        }
-      }
-      if (!obviousStart(made.regions)) errors.push(n + " " + made.level + " has no first step");
-      const again = solveLogic(made.regions);
-      if (!again || levelOf(again) !== made.level) errors.push(n + " " + made.level + " level drifted");
-      found[made.level] = made;
-    }
-    timings[n] = {
-      ms: Math.round((performance.now() - t0) * 10) / 10,
-      tries,
-      placements: pack.list.length,
-      easy: !!found.easy,
-      medium: !!found.medium,
-      hard: !!found.hard
-    };
-    if (!found.easy || !found.medium || !found.hard) errors.push("missing a level on " + n);
-  }
-  const sample = puzzleFromSeed(11, 5);
-  const pile = [];
-  if (!sample || !admitPuzzle(pile, sample, STOCK_MAX)) errors.push("stock did not admit a puzzle");
-  if (sample && admitPuzzle(pile, sample, STOCK_MAX)) errors.push("stock admitted a duplicate");
-  const full = [];
-  for (let i = 0; i < STOCK_MAX; i++) full.push({ regions: [[i]], size: 6, level: "easy", seed: i + 1 });
-  if (admitPuzzle(full, { regions: [[9, 9]], size: 6, level: "easy", seed: 99 }, STOCK_MAX)) errors.push("stock grew past its cap");
-  if (admitPuzzle([], { regions: HANDMADE.regions, size: 5, level: "hard", seed: 1 }, STOCK_MAX)) errors.push("stock admitted the opening garden");
-  if (PAGE_SCRIPT) {
+  function startWorker() {
+    if (typeof Worker !== "function") return null;
     try {
-      const src = workerSource();
-      if (src.indexOf("function puzzleFromSeed") < 0 || src.indexOf("onmessage") < 0) errors.push("worker source incomplete");
-      new Function(src);
-    } catch (e) {
-      errors.push("worker source: " + (e && e.message));
-    }
+      var thread = new Worker("engine.js");
+      thread.onmessage = onWorkerMessage;
+      thread.onerror = function () { worker = null; workerJob = null; pump(); };
+      return thread;
+    } catch (e) { return null; }
   }
-  return {
-    ok: errors.length === 0,
-    errors,
-    timings,
-    stockMax: STOCK_MAX,
-    buckets: SIZES.length * LEVELS.length,
-    opening: opening ? { level: levelOf(opening), hypothesis: opening.hypothesis, one: opening.one, line: opening.line } : null
-  };
-}
 
-function cleanRegions(regions, size) {
-  const n = size;
-  if (!Array.isArray(regions) || regions.length !== n) return null;
-  const tally = Array(n).fill(0);
-  const out = [];
-  for (let r = 0; r < n; r++) {
-    const row = regions[r];
-    if (!Array.isArray(row) || row.length !== n) return null;
-    const copy = [];
-    for (let c = 0; c < n; c++) {
-      const id = row[c];
-      if ((id | 0) !== id || id < 0 || id >= n) return null;
-      copy.push(id);
-      tally[id]++;
-    }
-    out.push(copy);
+  var growing = false;
+  function pump() {
+    if (worker || growing || !needsMore()) return;
+    growing = true;
+    var run = function () { growFallback(); };
+    if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 400 });
+    else setTimeout(run, 16);
   }
-  if (tally.some((count) => count < 1)) return null;
-  return out;
-}
 
-function admitPuzzle(list, made, max) {
-  if (!made || !made.regions) return false;
-  if (made.size === 5 && regionKey(made.regions) === HANDMADE_KEY) return false;
-  if (list.length >= max) return false;
-  const key = regionKey(made.regions);
-  if (list.some((item) => regionKey(item.regions) === key)) return false;
-  list.push({ seed: made.seed, size: made.size, level: made.level, regions: made.regions });
-  return true;
-}
-
-const OPENING_SOLVED = solveLogic(HANDMADE.regions);
-const OPENING_LEVEL = OPENING_SOLVED ? levelOf(OPENING_SOLVED) : "hard";
-let memory = { size: 5, level: "easy", seeds: {}, buckets: {} };
-let growing = false;
-let db = null;
-let worker = null;
-let workerJob = null;
-let jobSeq = 0;
-let storeMode = "memory";
-let booted = false;
-let pendingPlay = null;
-let showPuzzle = null;
-
-function workerSource() {
-  const start = PAGE_SCRIPT.indexOf("/*worker*/");
-  const end = PAGE_SCRIPT.indexOf("/*endworker*/");
-  if (start < 0 || end < start) throw new Error("missing worker markers");
-  return PAGE_SCRIPT.slice(start + "/*worker*/".length, end) + [
-    "self.onmessage = function (event) {",
-    "  const msg = event.data || {};",
-    "  if (msg.op !== 'roll') return;",
-    "  let made = null;",
-    "  try { made = puzzleFromSeed(msg.seed, msg.size); }",
-    "  catch (e) { made = null; }",
-    "  self.postMessage({",
-    "    op: 'roll',",
-    "    id: msg.id,",
-    "    made: made ? { seed: made.seed, size: made.size, level: made.level, regions: made.regions } : null",
-    "  });",
-    "};"
-  ].join("\n");
-}
-
-function startWorker() {
-  if (typeof Worker !== "function" || !PAGE_SCRIPT) return null;
-  try {
-    const blob = new Blob([workerSource()], { type: "text/javascript" });
-    const url = URL.createObjectURL(blob);
-    const thread = new Worker(url);
-    thread.onmessage = onWorkerMessage;
-    thread.onerror = () => {
-      worker = null;
-      workerJob = null;
-      pump();
-    };
-    return thread;
-  } catch (e) {
-    return null;
-  }
-}
-
-function bucketKey(size, level) { return size + ":" + level; }
-
-function bucket(size, level) {
-  const key = bucketKey(size, level);
-  if (!memory.buckets[key]) memory.buckets[key] = { puzzles: [] };
-  return memory.buckets[key];
-}
-
-function storage() {
-  try { return typeof localStorage === "undefined" ? null : localStorage; }
-  catch (e) { return null; }
-}
-
-function persist() {
-  if (db) return;
-  const box = storage();
-  if (!box) return;
-  try {
-    const buckets = {};
-    for (const key in memory.buckets) {
-      buckets[key] = {
-        puzzles: memory.buckets[key].puzzles.map((item) => ({
-          seed: item.seed,
-          size: item.size,
-          level: item.level,
-          regions: item.regions
-        }))
-      };
+  function growFallback() {
+    var keys = bucketOrder();
+    var item = null;
+    for (var i = 0; i < keys.length; i++) {
+      var size = keys[i][0];
+      var level = keys[i][1];
+      if (bucket(size, level).puzzles.length >= STOCK_MAX) continue;
+      item = stockRoom(engine.puzzleFromSeed(takeSeed(size), size, level, size >= 8 ? 12 : 8));
+      break;
     }
-    box.setItem(STORE_KEY, JSON.stringify({
-      size: memory.size,
-      level: memory.level,
-      seeds: memory.seeds,
-      buckets
-    }));
-  } catch (e) { /* private mode: the in-memory queue still lasts this visit */ }
-}
+    growing = false;
+    maybeShow(item);
+    if (needsMore()) pump();
+    saveMeta();
+  }
 
-function requestToPromise(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function transactionDone(tx) {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error("aborted"));
-  });
-}
-
-function openDb() {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === "undefined") { reject(new Error("no indexedDB")); return; }
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      reject(new Error("indexedDB timeout"));
-    }, 1500);
-    let request;
-    try { request = indexedDB.open(DB_NAME, DB_VERSION); }
-    catch (e) { clearTimeout(timer); reject(e); return; }
-    request.onupgradeneeded = () => {
-      const base = request.result;
-      if (!base.objectStoreNames.contains("puzzles")) {
-        const store = base.createObjectStore("puzzles", { keyPath: "id", autoIncrement: true });
-        store.createIndex("bucket", "bucket");
+  function pumpWorker() {
+    if (!worker || workerJob || !needsMore()) return;
+    var keys = bucketOrder();
+    for (var i = 0; i < keys.length; i++) {
+      var size = keys[i][0];
+      var level = keys[i][1];
+      if (bucket(size, level).puzzles.length >= STOCK_MAX) continue;
+      var id = ++jobSeq;
+      workerJob = { id: id, size: size, level: level };
+      try {
+        worker.postMessage({ op: "roll", id: id, size: size, level: level, seed: takeSeed(size), attempts: size >= 8 ? 28 : 18 });
+      } catch (e) {
+        worker = null;
+        workerJob = null;
+        pump();
       }
-      if (!base.objectStoreNames.contains("meta")) {
-        base.createObjectStore("meta", { keyPath: "key" });
-      }
-    };
-    request.onsuccess = () => {
-      if (settled) { request.result.close(); return; }
-      settled = true;
-      clearTimeout(timer);
-      resolve(request.result);
-    };
-    request.onerror = () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      reject(request.error);
-    };
-  });
-}
-
-function readLegacyQueue() {
-  const box = storage();
-  if (!box) return null;
-  try {
-    const raw = box.getItem(STORE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) {
-    return null;
-  }
-}
-
-async function importLegacy(data) {
-  if (!data || !data.buckets) return;
-  for (const key in data.buckets) {
-    const parts = key.split(":");
-    const n = parts[0] | 0;
-    const level = parts[1];
-    if (SIZES.indexOf(n) < 0 || LEVELS.indexOf(level) < 0) continue;
-    const list = data.buckets[key] && data.buckets[key].puzzles;
-    if (!Array.isArray(list)) continue;
-    for (let i = 0; i < list.length; i++) {
-      const item = list[i];
-      const regions = cleanRegions(item && item.regions, n);
-      if (!regions) continue;
-      const home = bucket(n, level);
-      if (!admitPuzzle(home.puzzles, { seed: item.seed | 0, size: n, level, regions }, STOCK_MAX)) continue;
-      const stored = home.puzzles[home.puzzles.length - 1];
-      await persistItem(stored);
+      saveMeta();
+      return;
     }
   }
-}
 
-async function loadDb() {
-  const metaTx = db.transaction("meta", "readonly");
-  const meta = await requestToPromise(metaTx.objectStore("meta").get("state"));
-  if (meta) {
-    if (SIZES.indexOf(meta.size) >= 0) memory.size = meta.size;
-    if (LEVELS.indexOf(meta.level) >= 0) memory.level = meta.level;
-    if (meta.seeds) {
-      for (let s = 0; s < SIZES.length; s++) {
-        const n = SIZES[s];
-        const value = meta.seeds[n] || meta.seeds[String(n)];
-        if ((value | 0) > 0) memory.seeds[n] = value | 0;
-      }
-    }
-    const current = meta.current;
-    const regions = current && cleanRegions(current.regions, current.size);
-    if (regions && current.level && LEVELS.indexOf(current.level) >= 0) {
-      memory.current = { seed: current.seed | 0, size: current.size, level: current.level, regions };
-    }
+  function refill() {
+    if (worker) pumpWorker();
+    else pump();
   }
-  const tx = db.transaction("puzzles", "readonly");
-  const rows = await requestToPromise(tx.objectStore("puzzles").getAll());
-  const seen = {};
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    const regions = cleanRegions(row.regions, row.size);
-    if (!regions || SIZES.indexOf(row.size) < 0 || LEVELS.indexOf(row.level) < 0) {
-      await removeId(row.id);
-      continue;
-    }
-    const home = bucket(row.size, row.level);
-    const key = regionKey(regions);
-    if (home.puzzles.length >= STOCK_MAX || seen[key]) {
-      await removeId(row.id);
-      continue;
-    }
-    seen[key] = true;
-    home.puzzles.push({ id: row.id, seed: row.seed | 0, size: row.size, level: row.level, regions });
+
+  function solutionOf(regions) {
+    var solved = engine.solve(regions);
+    if (!solved) return null;
+    var mask = new Uint8Array(regions.length * regions.length);
+    for (var i = 0; i < solved.cells.length; i++) mask[solved.cells[i]] = 1;
+    return mask;
   }
-  let count = 0;
-  for (const key in memory.buckets) count += memory.buckets[key].puzzles.length;
-  if (!count) await importLegacy(readLegacyQueue());
-}
 
-function restore() {
-  const box = storage();
-  if (!box) return;
-  try {
-    const raw = box.getItem(STORE_KEY);
-    if (!raw) return;
-    const data = JSON.parse(raw);
-    const size = SIZES.indexOf(data.size) >= 0 ? data.size : 5;
-    const level = LEVELS.indexOf(data.level) >= 0 ? data.level : "easy";
-    const seeds = {};
-    if (data.seeds) {
-      for (let s = 0; s < SIZES.length; s++) {
-        const n = SIZES[s];
-        const value = data.seeds[n] || data.seeds[String(n)];
-        if ((value | 0) > 0) seeds[n] = value | 0;
-      }
-    }
-    const buckets = {};
-    if (data.buckets) {
-      for (const key in data.buckets) {
-        const parts = key.split(":");
-        const n = parts[0] | 0;
-        const lv = parts[1];
-        if (SIZES.indexOf(n) < 0 || LEVELS.indexOf(lv) < 0) continue;
-        const puzzles = [];
-        const list = data.buckets[key] && data.buckets[key].puzzles;
-        if (!Array.isArray(list)) continue;
-        for (let i = 0; i < list.length && puzzles.length < STOCK_MAX; i++) {
-          const item = list[i];
-          const regions = cleanRegions(item && item.regions, n);
-          const solved = regions && solveLogic(regions);
-          if (!regions || !solved || !(solved.one || solved.line)) continue;
-          if (levelOf(solved) !== lv) continue;
-          puzzles.push({ seed: item.seed | 0, size: n, level: lv, regions });
-        }
-        buckets[key] = { puzzles };
-      }
-    }
-    memory = { size, level, seeds, buckets };
-  } catch (e) { /* keep the empty memory queue */ }
-}
+  var boardEl = document.getElementById("board");
+  var photoEl = document.getElementById("photo");
+  var statusEl = document.getElementById("status");
+  var levelEl = document.getElementById("level-name");
+  var eyebrow = document.getElementById("eyebrow");
+  var scoreEl = document.getElementById("score");
+  var heartsEl = document.getElementById("hearts");
+  var hintCard = document.getElementById("hint-card");
+  var hintKicker = document.getElementById("hint-kicker");
+  var hintText = document.getElementById("hint-text");
+  var hintBtn = document.getElementById("hint-btn");
+  var undoBtn = document.getElementById("undo");
+  var resetBtn = document.getElementById("reset");
+  var newBtn = document.getElementById("new-puzzle");
+  var winEl = document.getElementById("win");
+  var winText = document.getElementById("win-text");
+  var nextBtn = document.getElementById("next");
+  var notesBtn = document.getElementById("mode-notes");
+  var crownBtn = document.getElementById("mode-crown");
+  var guideEl = document.getElementById("guide");
+  var pictureEl = document.getElementById("picture-sheet");
 
-function seedHandmade() {
-  const home = bucket(5, OPENING_LEVEL);
-  if (home.puzzles.some((item) => regionKey(item.regions) === HANDMADE_KEY)) return;
-  if (home.puzzles.length) return;
-  const item = { seed: 0, regions: HANDMADE.regions, size: 5, level: OPENING_LEVEL };
-  home.puzzles.push(item);
-  void persistItem(item);
-}
+  var current = null;
+  var marks = new Uint8Array(0);
+  var history = [];
+  var hearts = 3;
+  var freeHints = 2;
+  var scoreAtStart = score;
+  var mode = "notes";
+  var hint = null;
+  var taught = [];
+  var currentPhoto = null;
+  var removeArmed = null;
+  var shakeIndex = -1;
 
-function takeSeed(size) {
-  const next = (memory.seeds[size] | 0) + 1;
-  memory.seeds[size] = next;
-  return next;
-}
-
-async function saveMeta() {
-  if (!db) { persist(); return; }
-  try {
-    const tx = db.transaction("meta", "readwrite");
-    tx.objectStore("meta").put({
-      key: "state",
-      size: memory.size,
-      level: memory.level,
-      seeds: memory.seeds,
-      current: memory.current || null
-    });
-    await transactionDone(tx);
-  } catch (e) { /* the in-memory seeds still last this visit */ }
-}
-
-async function persistItem(item) {
-  if (!db) { persist(); return; }
-  try {
-    const tx = db.transaction("puzzles", "readwrite");
-    const id = await requestToPromise(tx.objectStore("puzzles").add({
-      bucket: bucketKey(item.size, item.level),
-      size: item.size,
-      level: item.level,
-      seed: item.seed,
-      regions: item.regions
-    }));
-    await transactionDone(tx);
-    item.id = id;
-    if (item.dropped) await removeId(id);
-  } catch (e) { /* keep the copy in memory */ }
-}
-
-async function removeId(id) {
-  if (!db || id == null) return;
-  try {
-    const tx = db.transaction("puzzles", "readwrite");
-    tx.objectStore("puzzles").delete(id);
-    await transactionDone(tx);
-  } catch (e) { /* the played puzzle can linger until the next purge */ }
-}
-
-function discard(item) {
-  if (!item) return;
-  if (item.id != null) void removeId(item.id);
-  else item.dropped = true;
-}
-
-function stockRoom(made) {
-  if (!made) return null;
-  const home = bucket(made.size, made.level);
-  const before = home.puzzles.length;
-  if (!admitPuzzle(home.puzzles, made, STOCK_MAX)) return null;
-  const item = home.puzzles[home.puzzles.length - 1];
-  if (home.puzzles.length === before) return null;
-  void persistItem(item);
-  return item;
-}
-
-function takeReady(size, level) {
-  const home = bucket(size, level);
-  while (home.puzzles.length) {
-    const next = home.puzzles.shift();
-    if (size === 5 && level !== OPENING_LEVEL && regionKey(next.regions) === HANDMADE_KEY) {
-      discard(next);
-      continue;
-    }
-    discard(next);
-    return next;
+  function bedPhrase(id) {
+    var bed = engine.BEDS[id] || { name: "colored", pattern: "patterned" };
+    return bed.name + " " + bed.pattern;
   }
-  return null;
-}
-
-function needsMore() {
-  if (pendingPlay) {
-    const wanted = bucket(pendingPlay.size, pendingPlay.level);
-    if (!wanted.puzzles.length) return true;
-  }
-  for (let s = 0; s < SIZES.length; s++) {
-    for (let i = 0; i < LEVELS.length; i++) {
-      if (bucket(SIZES[s], LEVELS[i]).puzzles.length < STOCK_MAX) return true;
-    }
-  }
-  return false;
-}
-
-function bucketOrder() {
-  const keys = [[memory.size, memory.level]];
-  for (let i = 0; i < LEVELS.length; i++) {
-    if (LEVELS[i] !== memory.level) keys.push([memory.size, LEVELS[i]]);
-  }
-  for (let s = 0; s < SIZES.length; s++) {
-    if (SIZES[s] === memory.size) continue;
-    for (let i = 0; i < LEVELS.length; i++) keys.push([SIZES[s], LEVELS[i]]);
-  }
-  return keys;
-}
-
-function maybeShow(item) {
-  if (!pendingPlay || !item) return;
-  if (item.size !== pendingPlay.size || item.level !== pendingPlay.level) return;
-  const home = bucket(item.size, item.level);
-  const index = home.puzzles.indexOf(item);
-  if (index >= 0) home.puzzles.splice(index, 1);
-  discard(item);
-  pendingPlay = null;
-  if (showPuzzle) showPuzzle(item);
-  void saveMeta();
-}
-
-function onWorkerMessage(event) {
-  const msg = event.data || {};
-  if (!workerJob || msg.id !== workerJob.id) return;
-  workerJob = null;
-  const item = stockRoom(msg.made);
-  maybeShow(item);
-  refill();
-}
-
-function pump() {
-  if (worker || growing || !needsMore()) return;
-  growing = true;
-  const run = () => grow();
-  if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 200 });
-  else setTimeout(run, 16);
-}
-
-function grow() {
-  const keys = bucketOrder();
-  let item = null;
-  for (let i = 0; i < keys.length; i++) {
-    const size = keys[i][0];
-    const level = keys[i][1];
-    if (bucket(size, level).puzzles.length >= STOCK_MAX) continue;
-    const seed = takeSeed(size);
-    item = stockRoom(puzzleFromSeed(seed, size));
-    break;
-  }
-  growing = false;
-  maybeShow(item);
-  if (needsMore()) pump();
-}
-
-function pumpWorker() {
-  if (!worker || workerJob || !needsMore()) return;
-  const keys = bucketOrder();
-  for (let i = 0; i < keys.length; i++) {
-    const size = keys[i][0];
-    const level = keys[i][1];
-    if (bucket(size, level).puzzles.length >= STOCK_MAX) continue;
-    const seed = takeSeed(size);
-    const id = ++jobSeq;
-    workerJob = { id, size, level, seed };
-    try {
-      worker.postMessage({ op: "roll", id, size, seed });
-    } catch (e) {
-      worker = null;
-      workerJob = null;
-      pump();
-    }
-    void saveMeta();
-    return;
-  }
-}
-
-function refill() {
-  if (worker) pumpWorker();
-  else pump();
-}
-
-function stockStatus() {
-  const counts = {};
-  for (let s = 0; s < SIZES.length; s++) {
-    for (let i = 0; i < LEVELS.length; i++) {
-      counts[bucketKey(SIZES[s], LEVELS[i])] = bucket(SIZES[s], LEVELS[i]).puzzles.length;
-    }
-  }
-  return { counts, max: STOCK_MAX, mode: storeMode, worker: !!worker };
-}
-
-const CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
-const CROSS = '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-const TICK = '<svg class="verdict" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#146c36"/><path d="M4.2 8.2 6.7 10.6 11.8 5.4" fill="none" stroke="#fffaf3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const WRONG = '<svg class="verdict" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#9c3b32"/><path d="M5.2 5.2 10.8 10.8M10.8 5.2 5.2 10.8" fill="none" stroke="#fffaf3" stroke-width="2" stroke-linecap="round"/></svg>';
-
-function inspect(marks, puzzle) {
-  const n = puzzle.size;
-  const queens = [];
-  for (let i = 0; i < marks.length; i++) if (marks[i] === 2) queens.push(i);
-  const rows = Array(n).fill(0);
-  const cols = Array(n).fill(0);
-  const beds = Array(n).fill(0);
-  const bad = new Set();
-  for (let q = 0; q < queens.length; q++) {
-    const i = queens[q];
-    const r = Math.floor(i / n);
-    const c = i % n;
-    rows[r]++;
-    cols[c]++;
-    beds[puzzle.regions[r][c]]++;
-  }
-  const flag = (counts, groupOf) => {
-    for (let g = 0; g < n; g++) {
-      if (counts[g] > 1) {
-        for (let q = 0; q < queens.length; q++) if (groupOf(queens[q]) === g) bad.add(queens[q]);
-      }
-    }
-  };
-  flag(rows, (i) => Math.floor(i / n));
-  flag(cols, (i) => i % n);
-  flag(beds, (i) => puzzle.regions[Math.floor(i / n)][i % n]);
-  let touching = false;
-  for (let a = 0; a < queens.length; a++) {
-    for (let b = a + 1; b < queens.length; b++) {
-      const ra = Math.floor(queens[a] / n);
-      const ca = queens[a] % n;
-      const rb = Math.floor(queens[b] / n);
-      const cb = queens[b] % n;
-      if (Math.max(Math.abs(ra - rb), Math.abs(ca - cb)) === 1) {
-        bad.add(queens[a]);
-        bad.add(queens[b]);
-        touching = true;
-      }
-    }
-  }
-  let reason = null;
-  if (touching) reason = "Crowns cannot touch, even at a corner.";
-  else if (rows.some((v) => v > 1)) reason = "A row has more than one crown.";
-  else if (cols.some((v) => v > 1)) reason = "A column has more than one crown.";
-  else if (beds.some((v) => v > 1)) reason = "A bed has more than one crown.";
-  const settled = queens.length === n
-    && bad.size === 0
-    && rows.every((v) => v === 1)
-    && cols.every((v) => v === 1)
-    && beds.every((v) => v === 1);
-  let message = reason;
-  if (!message) {
-    message = settled
-      ? "Settled. Every crown has its own row, column, and bed."
-      : queens.length === 0
-        ? "Tap a square: empty, then ×, then a crown."
-        : "One crown in each row, column, and bed.";
-  }
-  return { bad, settled, reason, message };
-}
-
-const api = {
-  handmade: HANDMADE,
-  inspect,
-  puzzleFromSeed,
-  solveLogic,
-  obviousStart,
-  levelOf,
-  selfCheck,
-  stockStatus,
-  sizes: SIZES,
-  levels: LEVELS,
-  stockMax: STOCK_MAX
-};
-if (typeof globalThis !== "undefined") globalThis.CrownGarden = api;
-
-function boot() {
-  let current = null;
-  let marks = new Uint8Array(0);
-  let history = [];
-  let wasSettled = false;
-  const board = document.getElementById("board");
-  const statusEl = document.getElementById("status");
-  const eyebrow = document.getElementById("eyebrow");
-  const undoBtn = document.getElementById("undo");
-  const resetBtn = document.getElementById("reset");
-  const newBtn = document.getElementById("new-puzzle");
-  const winEl = document.getElementById("win");
-  const nextBtn = document.getElementById("next");
-  const names = ["empty", "marked with an ×", "a crown"];
 
   function syncPicks() {
-    const sizeButtons = document.querySelectorAll(".pick-row [data-size]");
-    for (let i = 0; i < sizeButtons.length; i++) {
+    var sizeButtons = document.querySelectorAll("[data-size]");
+    for (var i = 0; i < sizeButtons.length; i++) {
       sizeButtons[i].setAttribute("aria-pressed", String(Number(sizeButtons[i].dataset.size) === memory.size));
     }
-    const levelButtons = document.querySelectorAll(".pick-row [data-level]");
-    for (let i = 0; i < levelButtons.length; i++) {
-      levelButtons[i].setAttribute("aria-pressed", String(levelButtons[i].dataset.level === memory.level));
+    var levelButtons = document.querySelectorAll("[data-level]");
+    for (var j = 0; j < levelButtons.length; j++) {
+      levelButtons[j].setAttribute("aria-pressed", String(levelButtons[j].dataset.level === memory.level));
     }
+  }
+
+  function syncPatterns() {
+    document.body.classList.toggle("no-patterns", !settings.patterns);
+    var box = document.getElementById("patterns");
+    if (box) box.checked = settings.patterns !== false;
+  }
+
+  function heartMarkup(on) {
+    return '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9z" fill="' + (on ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  }
+
+  function paintHearts() {
+    var html = "";
+    for (var i = 0; i < 3; i++) html += heartMarkup(i < hearts);
+    heartsEl.innerHTML = html;
+    heartsEl.setAttribute("aria-label", hearts + " of 3 hearts left");
+    scoreEl.textContent = score + (score === 1 ? " pt" : " pts");
   }
 
   function ensureBoard(n) {
-    if (board.dataset.size === String(n) && board.children.length === n * n) return;
-    board.dataset.size = String(n);
-    board.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
-    board.textContent = "";
-    for (let i = 0; i < n * n; i++) {
-      const cell = document.createElement("button");
+    var cells = boardEl.querySelectorAll(".cell");
+    if (boardEl.dataset.size === String(n) && cells.length === n * n) return;
+    boardEl.dataset.size = String(n);
+    boardEl.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+    var keep = photoEl;
+    boardEl.textContent = "";
+    boardEl.appendChild(keep);
+    for (var i = 0; i < n * n; i++) {
+      var cell = document.createElement("button");
       cell.type = "button";
-      cell.addEventListener("click", () => cycle(i));
-      cell.addEventListener("contextmenu", (event) => event.preventDefault());
-      board.appendChild(cell);
+      cell.className = "cell";
+      cell.addEventListener("click", (function (index) {
+        return function () { setCell(index); };
+      })(i));
+      cell.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+      boardEl.appendChild(cell);
     }
+  }
+
+  function edgeShadow(regions, r, c) {
+    var n = regions.length;
+    var bed = regions[r][c];
+    var parts = [];
+    if (c + 1 < n) {
+      var thickR = regions[r][c + 1] !== bed;
+      parts.push("inset -" + (thickR ? 3 : 1) + "px 0 0 " + (thickR ? "#241c16" : "rgba(36,28,22,0.72)"));
+    }
+    if (r + 1 < n) {
+      var thickB = regions[r + 1][c] !== bed;
+      parts.push("inset 0 -" + (thickB ? 3 : 1) + "px 0 " + (thickB ? "#241c16" : "rgba(36,28,22,0.72)"));
+    }
+    return parts.join(", ");
+  }
+
+  function openBeds() {
+    var open = {};
+    if (!current) return open;
+    var n = current.size;
+    for (var i = 0; i < n * n; i++) {
+      if (marks[i] === 2 && current.solution[i]) open[current.regions[(i / n) | 0][i % n]] = true;
+    }
+    return open;
+  }
+
+  function isSolved() {
+    if (!current) return false;
+    var n = current.size;
+    var crowns = 0;
+    for (var i = 0; i < n * n; i++) {
+      if (marks[i] === 2) {
+        if (!current.solution[i]) return false;
+        crowns++;
+      } else if (current.solution[i]) return false;
+    }
+    return crowns === n;
+  }
+
+  function hintFocus() {
+    var focus = {};
+    var move = {};
+    if (!hint) return { focus: focus, move: move };
+    var step = hint.step;
+    var list = hint.stage < 3 ? (step.focus || []) : (step.place || step.clear || []);
+    var bag = hint.stage < 3 ? focus : move;
+    for (var i = 0; i < list.length; i++) bag[list[i]] = true;
+    return { focus: focus, move: move };
   }
 
   function paint() {
-    const n = current.size;
-    const report = inspect(marks, current);
-    const solved = current.solution;
-    const cells = board.children;
-    let wrongCrown = false;
-    for (let i = 0; i < n * n; i++) {
-      const r = Math.floor(i / n);
-      const c = i % n;
-      const cell = cells[i];
-      const conflict = report.bad.has(i) ? " is-conflict" : "";
-      let verdict = "";
-      let mark = "";
-      let note = report.bad.has(i) ? ", in conflict" : "";
-      if (marks[i] === 2 && solved) {
-        if (solved[i]) {
-          verdict = " is-right";
-          mark = TICK;
-          note += ", right";
-        } else {
-          wrongCrown = true;
-          verdict = " is-wrong";
-          mark = WRONG;
-          note += ", wrong";
-          if (cell.dataset.shake !== String(history.length)) {
-            cell.dataset.shake = String(history.length);
-            verdict += " is-shake";
-          }
-        }
-      } else {
-        delete cell.dataset.shake;
-      }
-      cell.className = "cell bed-" + current.regions[r][c] + conflict + verdict;
-      cell.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1) + ", " + names[marks[i]] + note);
-      cell.innerHTML = marks[i] === 2 ? CROWN + mark : marks[i] === 1 ? CROSS : "";
+    if (!current) return;
+    var n = current.size;
+    var regions = current.regions;
+    var solved = isSolved();
+    var opened = openBeds();
+    var lights = hintFocus();
+    var cells = boardEl.querySelectorAll(".cell");
+    var hasPhoto = !!(currentPhoto && photoUrls[currentPhoto.id]);
+    boardEl.classList.toggle("has-photo", hasPhoto);
+    if (hasPhoto) {
+      photoEl.hidden = false;
+      photoEl.style.backgroundImage = "url(\"" + photoUrls[currentPhoto.id] + "\")";
+    } else {
+      photoEl.hidden = true;
+      photoEl.style.backgroundImage = "";
     }
-    statusEl.textContent = !report.reason && wrongCrown
-      ? "That crown does not belong in this garden."
-      : report.message;
-    statusEl.classList.toggle("is-bad", Boolean(report.reason) || wrongCrown);
-    winEl.hidden = !report.settled;
+    for (var i = 0; i < n * n; i++) {
+      var r = (i / n) | 0;
+      var c = i % n;
+      var bed = regions[r][c];
+      var cell = cells[i];
+      var cls = "cell bed-" + bed;
+      if (opened[bed]) cls += " is-open";
+      if (marks[i] === 2 && current.solution && !current.solution[i]) cls += " is-wrong";
+      if (lights.move[i]) cls += " is-move";
+      else if (lights.focus[i]) cls += " is-hint";
+      if (i === shakeIndex) cls += " is-shake";
+      cell.className = cls;
+      var shadow = edgeShadow(regions, r, c);
+      if (opened[bed] && !hasPhoto) shadow = (shadow ? shadow + ", " : "") + "inset 0 0 0 999px rgba(255,250,243,0.38)";
+      cell.style.boxShadow = shadow;
+      var note = marks[i] === 2 ? "a crown" : marks[i] === 1 ? "an × note" : "empty";
+      if (opened[bed]) note += ", bed open";
+      if (marks[i] === 2 && !current.solution[i]) note += ", wrong";
+      cell.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1) + ", " + bedPhrase(bed) + " bed, " + note);
+      cell.innerHTML = marks[i] === 2 ? CROWN : marks[i] === 1 ? CROSS : "";
+    }
+    paintHearts();
+    levelEl.textContent = LEVEL_NAME[current.level];
+    eyebrow.textContent = SIZE_NAME[n] + " beds";
+    winEl.hidden = !solved;
+    if (solved) winText.textContent = hasPhoto ? "Settled. The picture is open." : "Settled.";
     undoBtn.disabled = history.length === 0;
-    resetBtn.disabled = !Array.from(marks).some(Boolean);
-    if (report.settled && !wasSettled) nextBtn.focus();
-    wasSettled = report.settled;
+    resetBtn.disabled = !Array.from(marks).some(Boolean) && hearts === 3 && !hint;
+    paintHint();
+    syncPicks();
+    shakeIndex = -1;
+  }
+
+  function paintHint() {
+    if (!hint) {
+      hintCard.hidden = true;
+      var label = freeHints > 0 ? "Hint · " + freeHints + " free" : "Hint · 1 pt";
+      hintBtn.textContent = label;
+      return;
+    }
+    hintCard.hidden = false;
+    var titles = ["", "Where to look", "Why it follows", "The move"];
+    hintKicker.textContent = titles[hint.stage] + " · " + guideTitle(hint.step.technique);
+    var texts = hint.step.texts;
+    hintText.textContent = hint.stage === 1 ? texts.look : hint.stage === 2 ? texts.reason : texts.move;
+    hintBtn.textContent = hint.stage === 1 ? "Explain" : hint.stage === 2 ? "Show the move" : (freeHints > 0 ? "Next hint · " + freeHints + " free" : "Next hint · 1 pt");
+  }
+
+  function guideTitle(id) {
+    for (var i = 0; i < engine.GUIDE.length; i++) if (engine.GUIDE[i].id === id) return engine.GUIDE[i].title;
+    return "Logic guide";
+  }
+
+  function setStatus(text, bad) {
+    statusEl.textContent = text;
+    statusEl.classList.toggle("is-bad", !!bad);
+  }
+
+  function pushHistory() {
+    history.push({
+      marks: marks.slice(),
+      hearts: hearts,
+      score: score,
+      freeHints: freeHints,
+      hint: hint ? { stage: hint.stage, step: hint.step } : null,
+      taught: taught.slice()
+    });
+  }
+
+  function restore(snap) {
+    marks = snap.marks.slice();
+    hearts = snap.hearts;
+    score = snap.score;
+    freeHints = snap.freeHints;
+    hint = snap.hint ? { stage: snap.hint.stage, step: snap.hint.step } : null;
+    taught = snap.taught.slice();
+    saveScore();
+  }
+
+  function freshAttempt(message) {
+    if (!current) return;
+    marks = new Uint8Array(current.size * current.size);
+    history = [];
+    hearts = 3;
+    freeHints = 2;
+    score = scoreAtStart;
+    hint = null;
+    taught = [];
+    saveScore();
+    setStatus(message || "Notes are free. A wrong crown costs a heart.", false);
+    paint();
+  }
+
+  function setCell(index) {
+    if (!current || isSolved()) return;
+    var prev = marks[index];
+    var next = mode === "notes" ? (prev === 1 ? 0 : 1) : (prev === 2 ? 0 : 2);
+    if (next === prev) return;
+    pushHistory();
+    marks[index] = next;
+    if (next === 2 && !current.solution[index]) {
+      hearts--;
+      shakeIndex = index;
+      if (hearts <= 0) {
+        freshAttempt("Three wrong crowns. This garden starts again, with three hearts.");
+        return;
+      }
+      setStatus("That crown does not belong here. " + hearts + (hearts === 1 ? " heart" : " hearts") + " left.", true);
+    } else if (next === 2 && current.solution[index]) {
+      score++;
+      saveScore();
+      setStatus("The " + bedPhrase(current.regions[(index / current.size) | 0][index % current.size]) + " bed opens.", false);
+    } else if (prev === 2 && current.solution[index]) {
+      score = Math.max(0, score - 1);
+      saveScore();
+      setStatus("Notes are free. A wrong crown costs a heart.", false);
+    } else if (!isSolved()) {
+      setStatus(mode === "notes" ? "Notes are free." : "One crown in each row, column, and bed.", false);
+    }
+    if (isSolved()) {
+      setStatus(currentPhoto ? "Settled. The picture is open." : "Settled. Every crown has its row, column, and bed.", false);
+      paint();
+      nextBtn.focus();
+      return;
+    }
+    paint();
+  }
+
+  function correctCrowns() {
+    var list = [];
+    if (!current) return list;
+    for (var i = 0; i < marks.length; i++) if (marks[i] === 2 && current.solution[i]) list.push(i);
+    return list;
+  }
+
+  function knownClears() {
+    var list = taught.slice();
+    if (!current) return list;
+    for (var i = 0; i < marks.length; i++) {
+      if (marks[i] === 1 && !current.solution[i] && list.indexOf(i) < 0) list.push(i);
+    }
+    return list;
+  }
+
+  function openHint() {
+    if (!current || isSolved()) return;
+    if (hint && hint.stage < 3) {
+      hint.stage++;
+      if (hint.stage === 3 && hint.step.clear) {
+        for (var i = 0; i < hint.step.clear.length; i++) {
+          if (taught.indexOf(hint.step.clear[i]) < 0) taught.push(hint.step.clear[i]);
+        }
+      }
+      paint();
+      return;
+    }
+    if (freeHints <= 0 && score <= 0) {
+      setStatus("That hint costs 1 point. A right crown earns one.", false);
+      paintHint();
+      return;
+    }
+    var step = engine.nextStep(current.regions, correctCrowns(), knownClears());
+    if (!step) {
+      setStatus("The crowns already placed settle the next step. Look for a row, column, or bed with one square left.", false);
+      return;
+    }
+    pushHistory();
+    if (freeHints > 0) freeHints--;
+    else { score--; saveScore(); }
+    hint = { stage: 1, step: step };
+    setStatus("A hint, in three small steps.", false);
+    paint();
+  }
+
+  function undo() {
+    var snap = history.pop();
+    if (!snap) return;
+    restore(snap);
+    setStatus("Undone.", false);
+    paint();
+  }
+
+  function choosePhoto() {
+    if (settings.pictureMode === "off" || !photos.length) return null;
+    if (settings.pictureMode === "pinned") {
+      for (var i = 0; i < photos.length; i++) if (photos[i].id === settings.pinnedId) return photos[i];
+      return null;
+    }
+    return photos[(Math.random() * photos.length) | 0];
+  }
+
+  function urlFor(photo) {
+    if (!photo) return "";
+    if (!photoUrls[photo.id]) photoUrls[photo.id] = URL.createObjectURL(photo.blob);
+    return photoUrls[photo.id];
   }
 
   function show(puzzle) {
-    current = {
-      size: puzzle.size,
-      level: puzzle.level,
-      seed: puzzle.seed,
-      regions: puzzle.regions,
-      solution: puzzle.solution || solutionMask(puzzle.regions)
-    };
+    var regions = engine.cleanRegions(puzzle.regions, puzzle.size);
+    var solution = regions && solutionOf(regions);
+    if (!regions || !solution) {
+      setStatus("That garden did not hold. Looking for another.", false);
+      play(puzzle.size, puzzle.level);
+      return;
+    }
+    current = { size: puzzle.size, level: puzzle.level, seed: puzzle.seed | 0, regions: regions, solution: solution };
     memory.size = current.size;
     memory.level = current.level;
+    memory.current = { size: current.size, level: current.level, seed: current.seed, regions: regions };
+    scoreAtStart = score;
+    currentPhoto = choosePhoto();
+    if (currentPhoto) urlFor(currentPhoto);
     ensureBoard(current.size);
-    marks = new Uint8Array(current.size * current.size);
-    history = [];
-    wasSettled = false;
-    eyebrow.textContent = SIZE_NAME[current.size] + " beds";
-    memory.current = {
-      size: current.size,
-      level: current.level,
-      seed: current.seed,
-      regions: current.regions
-    };
-    syncPicks();
-    for (let i = 0; i < board.children.length; i++) delete board.children[i].dataset.shake;
-    paint();
+    freshAttempt("Notes are free. A wrong crown costs a heart.");
+    saveMeta();
+    refill();
   }
 
   function play(size, level) {
     memory.size = size;
     memory.level = level;
-    if (!booted) {
-      pendingPlay = { size, level };
-      syncPicks();
-      return;
-    }
-    const next = takeReady(size, level);
+    syncPicks();
+    if (!booted) { pendingPlay = { size: size, level: level }; return; }
+    var next = takeReady(size, level);
     if (!next) {
-      pendingPlay = { size, level };
-      statusEl.textContent = "The next garden is still growing.";
-      statusEl.classList.remove("is-bad");
-      syncPicks();
-      void saveMeta();
+      pendingPlay = { size: size, level: level };
+      setStatus("The next garden is still growing.", false);
+      saveMeta();
       refill();
       return;
     }
     pendingPlay = null;
     show(next);
-    void saveMeta();
-    refill();
   }
 
-  function cycle(i) {
-    history.push(marks.slice());
-    marks[i] = (marks[i] + 1) % 3;
-    paint();
-  }
-
-  function undo() {
-    const prev = history.pop();
-    if (!prev) return;
-    marks = prev;
-    paint();
-  }
-
-  function reset() {
-    if (!Array.from(marks).some(Boolean)) return;
-    history.push(marks.slice());
-    marks = new Uint8Array(current.size * current.size);
-    paint();
-  }
-
-  undoBtn.addEventListener("click", undo);
-  resetBtn.addEventListener("click", reset);
-  nextBtn.addEventListener("click", () => play(memory.size, memory.level));
-  newBtn.addEventListener("click", () => play(memory.size, memory.level));
-  const sizeButtons = document.querySelectorAll(".pick-row [data-size]");
-  for (let i = 0; i < sizeButtons.length; i++) {
-    sizeButtons[i].addEventListener("click", () => {
-      const size = Number(sizeButtons[i].dataset.size);
-      if (current && current.size === size && current.level === memory.level) return;
-      play(size, memory.level);
-    });
-  }
-  const levelButtons = document.querySelectorAll(".pick-row [data-level]");
-  for (let i = 0; i < levelButtons.length; i++) {
-    levelButtons[i].addEventListener("click", () => {
-      const level = levelButtons[i].dataset.level;
-      if (current && current.level === level && current.size === memory.size) return;
-      play(memory.size, level);
-    });
-  }
-  showPuzzle = show;
-  statusEl.textContent = "Opening the garden.";
-  openDb().then((base) => {
-    db = base;
-    storeMode = "idb";
-    return loadDb();
-  }).catch(() => {
-    db = null;
-    storeMode = "local";
-    restore();
-  }).then(() => {
-    seedHandmade();
-    worker = startWorker();
-    booted = true;
-    const resume = memory.current;
-    if (!pendingPlay && resume && resume.size === memory.size && resume.level === memory.level) {
-      show(resume);
-      refill();
-      return;
+  function renderGuide() {
+    var body = document.getElementById("guide-body");
+    body.textContent = "";
+    for (var s = 0; s < GUIDE.length; s++) {
+      var step = GUIDE[s];
+      var section = document.createElement("section");
+      section.className = "guide-step";
+      section.id = "guide-" + step.id;
+      var title = document.createElement("h3");
+      title.textContent = (s + 1) + ". " + step.title;
+      var copy = document.createElement("p");
+      copy.textContent = step.body;
+      var mini = document.createElement("div");
+      mini.className = "mini";
+      mini.setAttribute("aria-hidden", "true");
+      mini.style.gridTemplateColumns = "repeat(" + step.n + ", 32px)";
+      for (var i = 0; i < step.beds.length; i++) {
+        var cell = document.createElement("b");
+        cell.className = "bed-" + step.beds[i];
+        if (step.marks[i] === "h") cell.className += " is-hint";
+        if (step.marks[i] === "c") cell.innerHTML = CROWN;
+        if (step.marks[i] === "x") cell.innerHTML = CROSS;
+        mini.appendChild(cell);
+      }
+      var caption = document.createElement("p");
+      caption.className = "caption";
+      caption.textContent = step.caption;
+      section.appendChild(title);
+      section.appendChild(copy);
+      section.appendChild(mini);
+      section.appendChild(caption);
+      body.appendChild(section);
     }
-    play(pendingPlay ? pendingPlay.size : memory.size, pendingPlay ? pendingPlay.level : memory.level);
-  });
-}
+  }
 
-function registerShell() {
-  if (typeof navigator === "undefined" || !navigator.serviceWorker) return;
-  const host = location.hostname;
-  const secure = location.protocol === "https:" || host === "localhost" || host === "127.0.0.1";
-  if (!secure) return;
-  navigator.serviceWorker.register("sw.js").then((reg) => {
-    const arm = (worker) => {
-      if (!worker) return;
-      worker.addEventListener("statechange", () => {
-        if (worker.state === "installed" && navigator.serviceWorker.controller) {
-          worker.postMessage({ type: "skip-waiting" });
-        }
+  function openGuide(id) {
+    guideEl.hidden = false;
+    document.getElementById("close-guide").focus();
+    if (id) {
+      var section = document.getElementById("guide-" + id);
+      if (section) section.scrollIntoView({ block: "start" });
+    } else guideEl.scrollTop = 0;
+  }
+
+  function closeGuide() {
+    guideEl.hidden = true;
+    document.getElementById("open-guide").focus();
+  }
+
+  function renderThumbs() {
+    var wrap = document.getElementById("thumbs");
+    wrap.textContent = "";
+    for (var i = 0; i < photos.length; i++) {
+      var photo = photos[i];
+      var thumb = document.createElement("div");
+      thumb.className = "thumb";
+      var img = document.createElement("img");
+      img.alt = "";
+      img.src = urlFor(photo);
+      var pin = document.createElement("button");
+      pin.type = "button";
+      var pinned = settings.pinnedId === photo.id;
+      pin.textContent = pinned ? "Pinned" : "Pin";
+      pin.setAttribute("aria-pressed", String(pinned));
+      pin.addEventListener("click", (function (id) {
+        return function () {
+          settings.pinnedId = id;
+          settings.pictureMode = "pinned";
+          saveSettings();
+          syncPictureForm();
+          renderThumbs();
+          if (current) { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
+        };
+      })(photo.id));
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = removeArmed === photo.id ? "Remove?" : "Remove";
+      remove.addEventListener("click", (function (id) {
+        return function () {
+          if (removeArmed !== id) { removeArmed = id; renderThumbs(); return; }
+          removeArmed = null;
+          deletePhoto(id).then(function () {
+            renderThumbs();
+            syncPictureForm();
+            if (currentPhoto && currentPhoto.id === id) {
+              currentPhoto = choosePhoto();
+              paint();
+            }
+          });
+        };
+      })(photo.id));
+      thumb.appendChild(img);
+      thumb.appendChild(pin);
+      thumb.appendChild(remove);
+      wrap.appendChild(thumb);
+    }
+    var note = document.getElementById("picture-note");
+    note.textContent = photos.length
+      ? photos.length + (photos.length === 1 ? " picture saved on this device." : " pictures saved on this device.")
+      : "No pictures yet. Add one, or several.";
+    if (photos.length >= PHOTO_CAP) note.textContent += " This garden holds " + PHOTO_CAP + ".";
+  }
+
+  function syncPictureForm() {
+    var radios = document.querySelectorAll("input[name='picture-mode']");
+    for (var i = 0; i < radios.length; i++) radios[i].checked = radios[i].value === settings.pictureMode;
+    document.getElementById("open-picture").setAttribute("aria-pressed", String(settings.pictureMode !== "off" && photos.length > 0));
+  }
+
+  function openPicture() {
+    pictureEl.hidden = false;
+    syncPictureForm();
+    renderThumbs();
+    document.getElementById("close-picture").focus();
+  }
+
+  function closePicture() {
+    pictureEl.hidden = true;
+    document.getElementById("open-picture").focus();
+  }
+
+  function shrink(file) {
+    if (typeof createImageBitmap !== "function") return Promise.resolve(file);
+    return createImageBitmap(file).then(function (bitmap) {
+      var maxEdge = 1600;
+      var scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+      var w = Math.max(1, Math.round(bitmap.width * scale));
+      var h = Math.max(1, Math.round(bitmap.height * scale));
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
+      if (bitmap.close) bitmap.close();
+      return new Promise(function (resolve) {
+        canvas.toBlob(function (blob) { resolve(blob || file); }, "image/jpeg", 0.85);
       });
-    };
-    if (reg.waiting && navigator.serviceWorker.controller) reg.waiting.postMessage({ type: "skip-waiting" });
-    reg.addEventListener("updatefound", () => arm(reg.installing));
-  }).catch(() => { /* play still works online without the installed shell */ });
-}
+    }).catch(function () { return file; });
+  }
 
-if (typeof document !== "undefined") {
+  function wire() {
+    notesBtn.addEventListener("click", function () {
+      mode = "notes";
+      notesBtn.setAttribute("aria-pressed", "true");
+      crownBtn.setAttribute("aria-pressed", "false");
+    });
+    crownBtn.addEventListener("click", function () {
+      mode = "crown";
+      notesBtn.setAttribute("aria-pressed", "false");
+      crownBtn.setAttribute("aria-pressed", "true");
+    });
+    hintBtn.addEventListener("click", openHint);
+    document.getElementById("hint-guide").addEventListener("click", function () {
+      if (hint) openGuide(hint.step.technique);
+    });
+    undoBtn.addEventListener("click", undo);
+    resetBtn.addEventListener("click", function () { freshAttempt("This garden is clear again. Three hearts."); });
+    newBtn.addEventListener("click", function () { play(memory.size, memory.level); });
+    nextBtn.addEventListener("click", function () { play(memory.size, memory.level); });
+    document.getElementById("open-guide").addEventListener("click", function () { openGuide(); });
+    document.getElementById("close-guide").addEventListener("click", closeGuide);
+    document.getElementById("open-picture").addEventListener("click", openPicture);
+    document.getElementById("close-picture").addEventListener("click", closePicture);
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      if (!guideEl.hidden) closeGuide();
+      else if (!pictureEl.hidden) closePicture();
+    });
+    var sizeButtons = document.querySelectorAll("[data-size]");
+    for (var i = 0; i < sizeButtons.length; i++) {
+      sizeButtons[i].addEventListener("click", function (event) {
+        var size = Number(event.currentTarget.dataset.size);
+        if (current && current.size === size && current.level === memory.level) return;
+        play(size, memory.level);
+      });
+    }
+    var levelButtons = document.querySelectorAll("[data-level]");
+    for (var j = 0; j < levelButtons.length; j++) {
+      levelButtons[j].addEventListener("click", function (event) {
+        var level = event.currentTarget.dataset.level;
+        if (current && current.level === level && current.size === memory.size) return;
+        play(memory.size, level);
+      });
+    }
+    document.getElementById("patterns").addEventListener("change", function (event) {
+      settings.patterns = !!event.target.checked;
+      saveSettings();
+      syncPatterns();
+    });
+    var radios = document.querySelectorAll("input[name='picture-mode']");
+    for (var r = 0; r < radios.length; r++) {
+      radios[r].addEventListener("change", function (event) {
+        if (!event.target.checked) return;
+        settings.pictureMode = event.target.value;
+        if (settings.pictureMode === "pinned" && settings.pinnedId == null && photos.length) {
+          settings.pinnedId = photos[0].id;
+        }
+        saveSettings();
+        syncPictureForm();
+        renderThumbs();
+        if (current) { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
+      });
+    }
+    document.getElementById("add-pictures").addEventListener("click", function () {
+      document.getElementById("picture-files").click();
+    });
+    document.getElementById("picture-files").addEventListener("change", function (event) {
+      var files = Array.prototype.slice.call(event.target.files || []);
+      event.target.value = "";
+      var chain = Promise.resolve();
+      var added = 0;
+      for (var f = 0; f < files.length; f++) {
+        chain = chain.then((function (file) {
+          return function () {
+            if (photos.length >= PHOTO_CAP) return;
+            return shrink(file).then(addPhotoBlob).then(function (ok) { if (ok) added++; });
+          };
+        })(files[f]));
+      }
+      chain.then(function () {
+        renderThumbs();
+        if (added && settings.pictureMode === "off") {
+          settings.pictureMode = photos.length > 1 ? "random" : "pinned";
+          if (settings.pictureMode === "pinned") settings.pinnedId = photos[photos.length - 1].id;
+          saveSettings();
+          syncPictureForm();
+        }
+        if (current && !currentPhoto) { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
+      });
+    });
+  }
+
+  function boot() {
+    renderGuide();
+    syncPatterns();
+    syncPictureForm();
+    paintHearts();
+    wire();
+    showPuzzle = show;
+    setStatus("Opening the garden.", false);
+    openDb().then(function (base) {
+      db = base;
+      return loadDb().then(loadPhotos);
+    }).catch(function () {
+      db = null;
+      restoreLocal();
+    }).then(function () {
+      var wanted = pendingPlay || { size: memory.size, level: memory.level };
+      if (!bucket(wanted.size, wanted.level).puzzles.length && wanted.size <= 6) {
+        stockRoom(engine.puzzleFromSeed(takeSeed(wanted.size), wanted.size, wanted.level, 16));
+      }
+      worker = startWorker();
+      booted = true;
+      var resume = !pendingPlay && memory.current;
+      if (resume && usable(memory.current)) {
+        show(memory.current);
+        refill();
+        return;
+      }
+      play(wanted.size, wanted.level);
+    });
+  }
+
+  function registerShell() {
+    if (!navigator.serviceWorker) return;
+    var host = location.hostname;
+    var secure = location.protocol === "https:" || host === "localhost" || host === "127.0.0.1";
+    if (!secure) return;
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      var arm = function (sw) {
+        if (!sw) return;
+        sw.addEventListener("statechange", function () {
+          if (sw.state === "installed" && navigator.serviceWorker.controller) sw.postMessage({ type: "skip-waiting" });
+        });
+      };
+      if (reg.waiting && navigator.serviceWorker.controller) reg.waiting.postMessage({ type: "skip-waiting" });
+      reg.addEventListener("updatefound", function () { arm(reg.installing); });
+    }).catch(function () {});
+  }
+
+  globalThis.CrownGarden = {
+    engine: engine,
+    view: function () {
+      return {
+        size: current && current.size,
+        level: current && current.level,
+        seed: current && current.seed,
+        regions: current && current.regions,
+        solution: current && current.solution ? Array.from(current.solution) : null,
+        hearts: hearts,
+        score: score,
+        mode: mode,
+        freeHints: freeHints,
+        hint: hint ? { stage: hint.stage, technique: hint.step.technique } : null,
+        photo: !!currentPhoto,
+        patterns: settings.patterns !== false
+      };
+    }
+  };
+
   registerShell();
   boot();
-}
+})();
 </script>
 </body>
 </html>
