@@ -6,7 +6,7 @@ Open [index.html](index.html) in a browser, or play the published page. There ar
 
 ## How to play
 
-- Choose **Notes** or **Crown**. In Notes, a tap sets or clears an ×. Notes are free. In Crown, a tap sets or clears a crown.
+- Choose **Notes** or **Crown**. In Notes, a tap sets or clears an ×. Notes are free. The × is a thick dark mark with a white outline so it stays visible on patterns and on the picture. In Crown, a tap sets or clears a crown.
 - One crown in each row, each column, and each bed. A bed is a color, and on a hard garden it may be split into separate pieces that still share one crown.
 - Every garden starts with 3 hearts. A wrong crown costs a heart. After three wrong crowns the garden starts over. A correct crown earns 1 point and opens that whole bed.
 - Each bed has its own color and its own pattern. The default colors are the Okabe–Ito color-blind-safe set. Under Settings you can switch to high contrast, soft garden, a second red-green-safe set, or night. The choice stays on the device. Patterns stay on unless you turn them off there too.
@@ -24,7 +24,7 @@ After the first visit, Crown Garden can load with no network. A service worker c
 
 Add it to a phone's home screen from the browser menu (Install app, or Add to Home Screen). The icon is an original crown on warm paper.
 
-Updates: the shell cache is named `crown-garden-shell-v5` in `sw.js`. Bump that name when the page, `engine.js`, the manifest, or the icons change.
+Updates: the shell cache is named `crown-garden-shell-v6` in `sw.js`. Bump that name when the page, `engine.js`, the manifest, or the icons change.
 
 ## Tests
 

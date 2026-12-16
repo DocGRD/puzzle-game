@@ -165,10 +165,9 @@
     filter: drop-shadow(0 0 1px var(--note-halo, #fffaf3)) drop-shadow(0 0 1px var(--crown-ink, #2a2118));
   }
   .cross {
-    width: 42%;
-    height: 42%;
-    color: var(--note, #2a2118);
-    filter: drop-shadow(0 0 1px var(--note-halo, #fffaf3)) drop-shadow(0 0 1px var(--crown-ink, #2a2118));
+    width: 52%;
+    height: 52%;
+    color: #2a2118;
   }
   .picks { display: flex; flex-direction: column; gap: 8px; }
   .pick { display: grid; grid-template-columns: 4.6em 1fr; align-items: center; gap: 8px; }
@@ -467,7 +466,7 @@
   var DB_VERSION = 2;
 
   var CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="var(--crown-ink, #2a2118)" stroke-width="1.2" stroke-linejoin="round" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
-  var CROSS = '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  var CROSS = '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8" fill="none" stroke="#fffaf3" stroke-width="5.6" stroke-linecap="round"/><path d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8" fill="none" stroke="#2a2118" stroke-width="3.15" stroke-linecap="round"/></svg>';
 
   var GUIDE = [
     { id: "single", title: "One crown in each line and bed", body: "Every row needs one crown, every column needs one, and every bed needs one. When a row, a column, or a bed has only one square left, that square is the crown.",
