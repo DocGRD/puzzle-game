@@ -106,6 +106,107 @@
     if (text.length > 500) text = text.slice(0, 497) + "...";
     return FEEDBACK_FORM + "?usp=pp_url&entry.1869797515=&entry.619070059=" + encodeURIComponent(text);
   }
+
+  /* Completion finale. Times are milliseconds. The fuse follows grid lines
+     only. Notes pop when a line beside them burns. Crowns go after the fuse. */
+  function finaleScript(spec) {
+    var n = spec && spec.size | 0;
+    if (n < 2) n = 2;
+    var mode = spec && spec.mode === "fade" ? "fade" : "fireworks";
+    var segments = [];
+    var r;
+    var c;
+    var i;
+    for (r = 1; r < n; r++) {
+      var ltr = r % 2 === 1;
+      for (i = 0; i < n; i++) segments.push({ axis: "h", r: r, c: ltr ? i : n - 1 - i, outer: false });
+    }
+    var topDown = true;
+    for (c = 1; c < n; c++) {
+      for (i = 0; i < n; i++) segments.push({ axis: "v", c: c, r: topDown ? i : n - 1 - i, outer: false });
+      topDown = !topDown;
+    }
+    for (i = 0; i < n; i++) segments.push({ axis: "h", r: 0, c: i, outer: true });
+    for (i = 0; i < n; i++) segments.push({ axis: "v", c: n, r: i, outer: true });
+    for (i = n - 1; i >= 0; i--) segments.push({ axis: "h", r: n, c: i, outer: true });
+    for (i = n - 1; i >= 0; i--) segments.push({ axis: "v", c: 0, r: i, outer: true });
+    var fuseEnd = mode === "fade" ? 1000 : 3400;
+    var duration = mode === "fade" ? 3000 : 5600;
+    var step = segments.length ? fuseEnd / segments.length : fuseEnd;
+    var timed = [];
+    var when = {};
+    for (i = 0; i < segments.length; i++) {
+      var seg = segments[i];
+      var t1 = (i + 1) * step;
+      timed.push({ axis: seg.axis, r: seg.r, c: seg.c, outer: seg.outer, t0: i * step, t1: t1 });
+      var key = seg.axis + ":" + (seg.axis === "h" ? seg.r : seg.c) + ":" + (seg.axis === "h" ? seg.c : seg.r);
+      if (when[key] == null || t1 < when[key]) when[key] = t1;
+    }
+    var xs = [];
+    var xList = (spec && spec.xs) || [];
+    for (i = 0; i < xList.length; i++) {
+      var index = xList[i] | 0;
+      var row = (index / n) | 0;
+      var col = index % n;
+      var pop = fuseEnd;
+      function sooner(k) { if (when[k] != null && when[k] < pop) pop = when[k]; }
+      if (row > 0) sooner("h:" + row + ":" + col);
+      if (row + 1 < n) sooner("h:" + (row + 1) + ":" + col);
+      if (col > 0) sooner("v:" + col + ":" + row);
+      if (col + 1 < n) sooner("v:" + (col + 1) + ":" + row);
+      if (mode === "fade") pop = 1000;
+      xs.push({ index: index, at: pop });
+    }
+    var crowns = [];
+    var crownList = (spec && spec.crowns) || [];
+    var span = Math.max(0, duration - fuseEnd - (mode === "fade" ? 0 : 400));
+    for (i = 0; i < crownList.length; i++) {
+      var at = mode === "fade" ? 2000 : fuseEnd + ((i + 1) / crownList.length) * span;
+      crowns.push({ index: crownList[i] | 0, at: at });
+    }
+    return { mode: mode, duration: duration, fuseEnd: fuseEnd, lines: timed.length, segments: timed, xs: xs, crowns: crowns };
+  }
+
+  function finaleFrame(script, t) {
+    if (!script) return { done: true, linesLeft: 0, xsLeft: 0, crownsLeft: 0 };
+    var time = t < 0 ? 0 : t;
+    var done = time >= script.duration;
+    var linesLeft = 0;
+    var i;
+    if (done || (script.mode === "fade" && time >= script.fuseEnd)) linesLeft = 0;
+    else if (script.mode === "fade") linesLeft = script.lines;
+    else {
+      for (i = 0; i < script.segments.length; i++) if (script.segments[i].t1 > time) linesLeft++;
+    }
+    var xsLeft = 0;
+    for (i = 0; i < script.xs.length; i++) {
+      var xGone = script.mode === "fade" ? time >= 2000 : time >= script.xs[i].at;
+      if (!done && !xGone) xsLeft++;
+    }
+    var crownsLeft = 0;
+    for (i = 0; i < script.crowns.length; i++) {
+      var cGone = script.mode === "fade" ? time >= script.duration : time >= script.crowns[i].at;
+      if (!done && !cGone) crownsLeft++;
+    }
+    if (done) { linesLeft = 0; xsLeft = 0; crownsLeft = 0; }
+    var lineAlpha = 1;
+    var xAlpha = 1;
+    var crownAlpha = 1;
+    if (script.mode === "fade" && !done) {
+      lineAlpha = time >= 1000 ? 0 : 1 - time / 1000;
+      xAlpha = time < 1000 ? 1 : time >= 2000 ? 0 : 1 - (time - 1000) / 1000;
+      crownAlpha = time < 2000 ? 1 : 1 - (time - 2000) / 1000;
+    }
+    return {
+      done: done,
+      linesLeft: linesLeft,
+      xsLeft: xsLeft,
+      crownsLeft: crownsLeft,
+      lineAlpha: done ? 0 : lineAlpha,
+      xAlpha: done ? 0 : xAlpha,
+      crownAlpha: done ? 0 : crownAlpha
+    };
+  }
   var PACKS = {};
   var DEFAULT_ATTEMPTS = 20;
 
@@ -1173,6 +1274,8 @@
     PALETTES: PALETTES,
     paletteById: paletteById,
     feedbackUrl: feedbackUrl,
+    finaleScript: finaleScript,
+    finaleFrame: finaleFrame,
     BASE_RANK: BASE_RANK,
     limits: limits,
     analyze: analyze,

@@ -264,6 +264,26 @@ test("feedback link prefills the garden and leaves the note blank", function () 
   assert(engine.feedbackUrl("").indexOf("entry.619070059=") >= 0, "empty details still open the form");
 });
 
+test("finale burns the lines, then the marks, and skip clears the board", function () {
+  var fireworks = engine.finaleScript({ size: 5, xs: [1, 7], crowns: [0, 8, 12, 16, 24], mode: "fireworks" });
+  assert(fireworks.duration >= 5000 && fireworks.duration <= 6000, "fireworks length " + fireworks.duration);
+  assert(fireworks.lines === 2 * 5 * (5 + 1), "line count");
+  assert(fireworks.fuseEnd < fireworks.duration, "fuse before the end");
+  var start = engine.finaleFrame(fireworks, 0);
+  assert(!start.done && start.linesLeft === fireworks.lines && start.xsLeft === 2 && start.crownsLeft === 5, "starts intact");
+  var mid = engine.finaleFrame(fireworks, fireworks.fuseEnd);
+  assert(mid.linesLeft === 0 && mid.xsLeft === 0 && mid.crownsLeft === 5, "fuse clears lines and notes before crowns");
+  for (var i = 0; i < fireworks.xs.length; i++) assert(fireworks.xs[i].at <= fireworks.fuseEnd, "notes pop as the fuse passes");
+  for (var c = 0; c < fireworks.crowns.length; c++) assert(fireworks.crowns[c].at >= fireworks.fuseEnd, "crowns wait for the fuse");
+  var skipped = engine.finaleFrame(fireworks, fireworks.duration);
+  assert(skipped.done && skipped.linesLeft === 0 && skipped.xsLeft === 0 && skipped.crownsLeft === 0, "skip reaches the clear end");
+  var fade = engine.finaleScript({ size: 6, xs: [3], crowns: [4, 10], mode: "fade" });
+  assert(fade.duration === 3000, "fade length");
+  assert(engine.finaleFrame(fade, 500).lineAlpha < 1 && engine.finaleFrame(fade, 500).xAlpha === 1, "fade starts with the lines");
+  assert(engine.finaleFrame(fade, 1500).linesLeft === 0 && engine.finaleFrame(fade, 1500).xsLeft === 1, "notes follow the lines");
+  assert(engine.finaleFrame(fade, 3000).done && engine.finaleFrame(fade, 3000).crownsLeft === 0, "fade ends clear");
+});
+
 test("bed cap is 30 percent and the even band sits inside it", function () {
   var sizes = [5, 6, 7, 8];
   for (var i = 0; i < sizes.length; i++) {

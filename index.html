@@ -156,7 +156,25 @@
   .no-patterns .bed-0, .no-patterns .bed-1, .no-patterns .bed-2, .no-patterns .bed-3,
   .no-patterns .bed-4, .no-patterns .bed-5, .no-patterns .bed-6, .no-patterns .bed-7 { background-image: none; }
   .board.has-photo .cell.is-open { background-color: transparent; background-image: none; }
-    .board:not(.has-photo) .cell.is-open { background-blend-mode: lighten; }
+  .board:not(.has-photo) .cell.is-open { background-blend-mode: lighten; }
+  .finale {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .board.is-finale,
+  .board.is-clear { box-shadow: none; }
+  .board.is-finale .cell,
+  .board.is-clear .cell { box-shadow: none !important; }
+  .board.is-clear .cell { background-image: none !important; }
+  .board.is-clear.has-photo .cell { background-color: transparent !important; }
+  .board.is-clear .crown,
+  .board.is-clear .cross,
+  .cell.is-gone .crown,
+  .cell.is-gone .cross { visibility: hidden; }
   .crown, .cross { position: relative; z-index: 2; }
   .crown {
     width: 58%;
@@ -237,6 +255,11 @@
     font: 600 16px/1 "Segoe UI", system-ui, sans-serif;
     cursor: pointer;
   }
+  #show-puzzle {
+    background: var(--card);
+    color: var(--ink);
+  }
+  .settle-actions { flex-wrap: wrap; justify-content: flex-end; }
   .text-btn {
     border: 0;
     background: transparent;
@@ -384,6 +407,7 @@
       <p id="win-text">Settled.</p>
       <div class="settle-actions">
         <a class="text-btn js-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform" target="_blank" rel="noopener noreferrer">Feedback</a>
+        <button id="show-puzzle" type="button" hidden>Show puzzle</button>
         <button id="next" type="button">Next</button>
       </div>
     </div>
@@ -430,6 +454,12 @@
         <input id="patterns" type="checkbox" checked>
       </label>
       <p class="caption">Patterns are on so each bed has its own texture, not only a color. Turn them off if you prefer color alone.</p>
+      <h3>Finish animation</h3>
+      <div class="choice" role="radiogroup" aria-label="Finish animation">
+        <label><input type="radio" name="finale" value="fireworks" checked> Fireworks</label>
+        <label><input type="radio" name="finale" value="fade"> Simple fade</label>
+      </div>
+      <p class="caption">When a garden is settled, the lines burn away and the marks go off like fireworks. Simple fade is quieter. If your phone asks for less motion, the fade is used. Tap the picture to skip.</p>
       <div class="choice" role="radiogroup" aria-label="Which picture to show">
         <label><input type="radio" name="picture-mode" value="off" checked> No picture</label>
         <label><input type="radio" name="picture-mode" value="pinned"> Pinned picture</label>
@@ -587,7 +617,7 @@
   }
 
   function loadSettings() {
-    var fallback = { patterns: true, pictureMode: "off", pinnedId: null, palette: "okabe" };
+    var fallback = { patterns: true, pictureMode: "off", pinnedId: null, palette: "okabe", finale: "fireworks" };
     try {
       var raw = localStorage.getItem(SETTINGS_KEY);
       if (!raw) return fallback;
@@ -596,7 +626,8 @@
         patterns: data.patterns !== false,
         pictureMode: data.pictureMode === "pinned" || data.pictureMode === "random" ? data.pictureMode : "off",
         pinnedId: data.pinnedId == null ? null : data.pinnedId,
-        palette: engine.paletteById(data.palette).id
+        palette: engine.paletteById(data.palette).id,
+        finale: data.finale === "fade" ? "fade" : "fireworks"
       };
     } catch (e) { return fallback; }
   }
@@ -1067,6 +1098,14 @@
   var shakeIndex = -1;
   var hintsUsed = 0;
   var showRestartFeedback = false;
+  var finaleState = "idle";
+  var finaleRun = null;
+  var finaleRaf = 0;
+  var finaleShowMarks = false;
+  var finaleParticles = [];
+  var finalePopped = {};
+  var finaleDt = 0.016;
+  var BURST_COLORS = ["#ff5a5a", "#ffd23f", "#7CFF6B", "#4CC9F0", "#c77dff", "#ff8c42", "#fff4c2"];
 
   function bedPhrase(id) {
     var bed = engine.BEDS[id] || { name: "colored", pattern: "patterned" };
@@ -1120,6 +1159,246 @@
       cell.addEventListener("contextmenu", function (event) { event.preventDefault(); });
       boardEl.appendChild(cell);
     }
+    ensureFinaleLayer();
+  }
+
+  function ensureFinaleLayer() {
+    var canvas = document.getElementById("finale");
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      canvas.id = "finale";
+      canvas.className = "finale";
+      canvas.hidden = true;
+      canvas.setAttribute("aria-hidden", "true");
+    }
+    if (canvas.parentNode !== boardEl) boardEl.appendChild(canvas);
+    return canvas;
+  }
+
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function finaleChoice() {
+    if (reducedMotion()) return "fade";
+    return settings.finale === "fade" ? "fade" : "fireworks";
+  }
+
+  function cancelFinale() {
+    if (finaleRaf) cancelAnimationFrame(finaleRaf);
+    finaleRaf = 0;
+    finaleRun = null;
+    finaleParticles = [];
+    finalePopped = {};
+    finaleState = "idle";
+    finaleShowMarks = false;
+    boardEl.classList.remove("is-finale", "is-clear");
+    var canvas = document.getElementById("finale");
+    if (canvas) {
+      canvas.hidden = true;
+      var ctx = canvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  function markLists() {
+    var xs = [];
+    var crowns = [];
+    for (var i = 0; i < marks.length; i++) {
+      if (marks[i] === 1) xs.push(i);
+      else if (marks[i] === 2) crowns.push(i);
+    }
+    return { xs: xs, crowns: crowns };
+  }
+
+  function startFinale() {
+    if (finaleState !== "idle" || !isSolved()) return;
+    var lists = markLists();
+    finaleRun = {
+      script: engine.finaleScript({ size: current.size, xs: lists.xs, crowns: lists.crowns, mode: finaleChoice() }),
+      t0: performance.now()
+    };
+    finalePopped = {};
+    finaleParticles = [];
+    finaleState = "running";
+    finaleShowMarks = false;
+    boardEl.dataset.finale = finaleRun.script.mode;
+    boardEl.classList.add("is-finale");
+    boardEl.classList.remove("is-clear");
+    var canvas = ensureFinaleLayer();
+    canvas.hidden = false;
+    finaleRaf = requestAnimationFrame(finaleTick);
+  }
+
+  function finishFinale() {
+    if (finaleRaf) cancelAnimationFrame(finaleRaf);
+    finaleRaf = 0;
+    finaleParticles = [];
+    finaleState = "done";
+    finaleShowMarks = false;
+    boardEl.classList.remove("is-finale");
+    boardEl.classList.add("is-clear");
+    var canvas = document.getElementById("finale");
+    if (canvas) {
+      var ctx = canvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.hidden = true;
+    }
+    paint();
+  }
+
+  function skipFinale() {
+    if (finaleState !== "running") return;
+    finishFinale();
+  }
+
+  function togglePuzzleMarks() {
+    if (finaleState !== "done") return;
+    finaleShowMarks = !finaleShowMarks;
+    boardEl.classList.toggle("is-clear", !finaleShowMarks);
+    paint();
+  }
+
+  function burst(x, y, count, big) {
+    var cap = 110;
+    while (finaleParticles.length > cap) finaleParticles.shift();
+    for (var i = 0; i < count; i++) {
+      var angle = Math.random() * Math.PI * 2;
+      var speed = (big ? 90 : 55) + Math.random() * (big ? 110 : 70);
+      finaleParticles.push({
+        x: x,
+        y: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (big ? 20 : 8),
+        life: 1,
+        decay: big ? 1.15 : 1.8,
+        color: BURST_COLORS[(Math.random() * BURST_COLORS.length) | 0],
+        size: big ? 3.4 : 2.1
+      });
+    }
+  }
+
+  function cellCenter(index, cellSize) {
+    var n = current.size;
+    var r = (index / n) | 0;
+    var c = index % n;
+    return { x: (c + 0.5) * cellSize, y: (r + 0.5) * cellSize };
+  }
+
+  function drawFinale(canvas, elapsed) {
+    var script = finaleRun.script;
+    var frame = engine.finaleFrame(script, elapsed);
+    var ctx = canvas.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var width = boardEl.clientWidth;
+    var height = boardEl.clientHeight;
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    var cellSize = width / current.size;
+    var regions = current.regions;
+    var n = current.size;
+    function thick(seg) {
+      if (seg.outer) return true;
+      if (seg.axis === "h") return regions[seg.r - 1][seg.c] !== regions[seg.r][seg.c];
+      return regions[seg.r][seg.c - 1] !== regions[seg.r][seg.c];
+    }
+    function points(seg) {
+      if (seg.axis === "h") return [seg.c * cellSize, seg.r * cellSize, (seg.c + 1) * cellSize, seg.r * cellSize];
+      return [seg.c * cellSize, seg.r * cellSize, seg.c * cellSize, (seg.r + 1) * cellSize];
+    }
+    ctx.lineCap = "square";
+    var spark = null;
+    for (var i = 0; i < script.segments.length; i++) {
+      var seg = script.segments[i];
+      if (script.mode === "fireworks" && seg.t1 <= elapsed) continue;
+      var alpha = script.mode === "fade" ? frame.lineAlpha : 1;
+      if (alpha <= 0) continue;
+      var pts = points(seg);
+      var x0 = pts[0];
+      var y0 = pts[1];
+      var x1 = pts[2];
+      var y1 = pts[3];
+      if (script.mode === "fireworks" && elapsed >= seg.t0 && elapsed < seg.t1) {
+        var u = (elapsed - seg.t0) / (seg.t1 - seg.t0);
+        spark = { x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u };
+        x0 = spark.x;
+        y0 = spark.y;
+      }
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = currentPalette.edge;
+      ctx.lineWidth = thick(seg) ? 3 : 1.25;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      if (thick(seg)) {
+        ctx.strokeStyle = currentPalette.hairline;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (spark && script.mode === "fireworks") {
+      var glow = ctx.createRadialGradient(spark.x, spark.y, 0, spark.x, spark.y, 14);
+      glow.addColorStop(0, "rgba(255,250,220,1)");
+      glow.addColorStop(0.45, "rgba(255,170,40,0.85)");
+      glow.addColorStop(1, "rgba(255,90,0,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(spark.x, spark.y, 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    var cells = boardEl.querySelectorAll(".cell");
+    function popList(list, big) {
+      for (var p = 0; p < list.length; p++) {
+        var item = list[p];
+        var gone = script.mode === "fireworks" ? elapsed >= item.at : (big ? frame.crownAlpha <= 0 : frame.xAlpha <= 0);
+        if (!gone || finalePopped[item.index + (big ? "c" : "x")]) continue;
+        finalePopped[item.index + (big ? "c" : "x")] = true;
+        if (cells[item.index]) cells[item.index].classList.add("is-gone");
+        if (script.mode === "fireworks") {
+          var center = cellCenter(item.index, cellSize);
+          burst(center.x, center.y, big ? 16 : 9, big);
+        }
+      }
+    }
+    popList(script.xs, false);
+    popList(script.crowns, true);
+    if (script.mode === "fade") {
+      for (var m = 0; m < cells.length; m++) {
+        var mark = cells[m].querySelector(".cross, .crown");
+        if (!mark) continue;
+        mark.style.opacity = cells[m].querySelector(".crown") ? String(frame.crownAlpha) : String(frame.xAlpha);
+      }
+    }
+    var dt = finaleDt;
+    for (var q = finaleParticles.length - 1; q >= 0; q--) {
+      var bit = finaleParticles[q];
+      bit.life -= bit.decay * dt;
+      if (bit.life <= 0) { finaleParticles.splice(q, 1); continue; }
+      bit.vy += 90 * dt;
+      bit.x += bit.vx * dt;
+      bit.y += bit.vy * dt;
+      ctx.globalAlpha = Math.max(0, bit.life);
+      ctx.fillStyle = bit.color;
+      ctx.fillRect(bit.x, bit.y, bit.size, bit.size);
+    }
+    ctx.globalAlpha = 1;
+    return frame;
+  }
+
+  function finaleTick(now) {
+    if (finaleState !== "running" || !finaleRun) return;
+    if (!finaleRun.last) finaleRun.last = now;
+    finaleDt = Math.min(0.05, (now - finaleRun.last) / 1000) || 0.016;
+    finaleRun.last = now;
+    var frame = drawFinale(document.getElementById("finale"), now - finaleRun.t0);
+    if (frame.done) finishFinale();
+    else finaleRaf = requestAnimationFrame(finaleTick);
   }
 
   function edgeShadow(regions, r, c) {
@@ -1207,9 +1486,13 @@
       if (lights.move[i]) cls += " is-move";
       else if (lights.focus[i]) cls += " is-hint";
       if (i === shakeIndex) cls += " is-shake";
+      if ((finaleState === "running" || (finaleState === "done" && !finaleShowMarks)) && (finalePopped[i + "x"] || finalePopped[i + "c"] || finaleState === "done")) {
+        cls += " is-gone";
+      }
       cell.className = cls;
       var shadow = edgeShadow(regions, r, c);
-      if (opened[bed] && !hasPhoto) shadow = (shadow ? shadow + ", " : "") + "inset 0 0 0 999px rgba(255,250,243,0.38)";
+      if (opened[bed] && !hasPhoto && finaleState !== "done") shadow = (shadow ? shadow + ", " : "") + "inset 0 0 0 999px rgba(255,250,243,0.38)";
+      if (finaleState === "running" || (finaleState === "done" && !finaleShowMarks)) shadow = "none";
       cell.style.boxShadow = shadow;
       var note = marks[i] === 2 ? "a crown" : marks[i] === 1 ? "an × note" : "empty";
       if (opened[bed]) note += ", bed open";
@@ -1221,6 +1504,12 @@
     levelEl.textContent = LEVEL_NAME[current.level];
     eyebrow.textContent = SIZE_NAME[n] + " beds";
     winEl.hidden = !solved;
+    var showBtn = document.getElementById("show-puzzle");
+    if (showBtn) {
+      showBtn.hidden = finaleState !== "done";
+      showBtn.textContent = finaleShowMarks ? "Hide puzzle" : "Show puzzle";
+      showBtn.setAttribute("aria-pressed", finaleShowMarks ? "true" : "false");
+    }
     var restartRow = document.getElementById("restart-feedback");
     if (restartRow) restartRow.hidden = !showRestartFeedback || solved;
     if (solved) winText.textContent = hasPhoto ? "Settled. The picture is open." : "Settled.";
@@ -1229,6 +1518,8 @@
     paintHint();
     syncPicks();
     shakeIndex = -1;
+    if (solved && finaleState === "idle") startFinale();
+    else if (!solved && finaleState !== "idle") cancelFinale();
   }
 
   function paintHint() {
@@ -1281,6 +1572,7 @@
 
   function freshAttempt(message) {
     if (!current) return;
+    cancelFinale();
     marks = new Uint8Array(current.size * current.size);
     history = [];
     hearts = 3;
@@ -1378,6 +1670,7 @@
   }
 
   function undo() {
+    cancelFinale();
     var snap = history.pop();
     if (!snap) return;
     restore(snap);
@@ -1544,6 +1837,9 @@
   function syncPictureForm() {
     var radios = document.querySelectorAll("input[name='picture-mode']");
     for (var i = 0; i < radios.length; i++) radios[i].checked = radios[i].value === settings.pictureMode;
+    var finaleRadios = document.querySelectorAll("input[name='finale']");
+    var finaleValue = settings.finale === "fade" ? "fade" : "fireworks";
+    for (var k = 0; k < finaleRadios.length; k++) finaleRadios[k].checked = finaleRadios[k].value === finaleValue;
     document.getElementById("open-picture").setAttribute("aria-pressed", String(settings.pictureMode !== "off" && photos.length > 0));
   }
 
@@ -1650,6 +1946,26 @@
         var level = event.currentTarget.dataset.level;
         if (current && current.level === level && current.size === memory.size) return;
         play(memory.size, level);
+      });
+    }
+    document.getElementById("show-puzzle").addEventListener("click", togglePuzzleMarks);
+    boardEl.addEventListener("click", function (event) {
+      if (finaleState !== "running") return;
+      event.preventDefault();
+      event.stopPropagation();
+      skipFinale();
+    }, true);
+    document.addEventListener("click", function (event) {
+      if (finaleState !== "running") return;
+      if (event.target.closest && event.target.closest("a, button, input, label, .sheet")) return;
+      skipFinale();
+    }, true);
+    var finaleRadios = document.querySelectorAll("input[name='finale']");
+    for (var fr = 0; fr < finaleRadios.length; fr++) {
+      finaleRadios[fr].addEventListener("change", function (event) {
+        if (!event.target.checked) return;
+        settings.finale = event.target.value === "fade" ? "fade" : "fireworks";
+        saveSettings();
       });
     }
     document.getElementById("patterns").addEventListener("change", function (event) {
