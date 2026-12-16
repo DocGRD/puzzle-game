@@ -143,14 +143,14 @@
     60% { transform: translateX(-3px); }
     80% { transform: translateX(2px); }
   }
-  .bed-0 { background-color: #E69F00; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M0%203h12M0%209h12%22%20stroke%3D%22%236a3d00%22%20stroke-width%3D%222.4%22%2F%3E%3C%2Fsvg%3E"); }
-  .bed-1 { background-color: #56B4E9; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Ccircle%20cx%3D%223%22%20cy%3D%223%22%20r%3D%221.8%22%20fill%3D%22%230b4e72%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%221.8%22%20fill%3D%22%230b4e72%22%2F%3E%3C%2Fsvg%3E"); }
-  .bed-2 { background-color: #009E73; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M3%200v12M9%200v12%22%20stroke%3D%22%23e9fff7%22%20stroke-width%3D%222.4%22%2F%3E%3C%2Fsvg%3E"); }
-  .bed-3 { background-color: #F0E442; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M-2%204l12%2012M-2-4l12%2012M4-2l12%2012%22%20stroke%3D%22%236a5600%22%20stroke-width%3D%222.2%22%2F%3E%3C%2Fsvg%3E"); }
-  .bed-4 { background-color: #0072B2; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M14%204L2%2016M14-4L-4%2014M8%2016L20%204%22%20stroke%3D%22%23e8f5ff%22%20stroke-width%3D%222.2%22%2F%3E%3C%2Fsvg%3E"); }
-  .bed-5 { background-color: #D55E00; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M0%200l12%2012M12%200L0%2012%22%20stroke%3D%22%234d1e00%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
-  .bed-6 { background-color: #CC79A7; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%3E%3Cpath%20d%3D%22M0%200h6v6H0zM6%206h6v6H6z%22%20fill%3D%22%235c2042%22%2F%3E%3C%2Fsvg%3E"); }
-  .bed-7 { background-color: #3A3532; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%2210%22%3E%3Cpath%20d%3D%22M0%206c2.5-4%205.5-4%208%200s5.5%204%208%200%22%20fill%3D%22none%22%20stroke%3D%22%23f4efe4%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+  .bed-0 { background-color: var(--bed-0, #E69F00); background-image: var(--pat-0); }
+  .bed-1 { background-color: var(--bed-1, #56B4E9); background-image: var(--pat-1); }
+  .bed-2 { background-color: var(--bed-2, #009E73); background-image: var(--pat-2); }
+  .bed-3 { background-color: var(--bed-3, #F0E442); background-image: var(--pat-3); }
+  .bed-4 { background-color: var(--bed-4, #0072B2); background-image: var(--pat-4); }
+  .bed-5 { background-color: var(--bed-5, #D55E00); background-image: var(--pat-5); }
+  .bed-6 { background-color: var(--bed-6, #CC79A7); background-image: var(--pat-6); }
+  .bed-7 { background-color: var(--bed-7, #3A3532); background-image: var(--pat-7); }
   .no-patterns .bed-0, .no-patterns .bed-1, .no-patterns .bed-2, .no-patterns .bed-3,
   .no-patterns .bed-4, .no-patterns .bed-5, .no-patterns .bed-6, .no-patterns .bed-7 { background-image: none; }
   .board.has-photo .cell.is-open { background-color: transparent; background-image: none; }
@@ -159,14 +159,14 @@
   .crown {
     width: 58%;
     height: 58%;
-    color: #f3c84a;
-    filter: drop-shadow(0 0 1px #fffaf3) drop-shadow(0 0 1px #2a2118);
+    color: var(--crown, #f3c84a);
+    filter: drop-shadow(0 0 1px var(--note-halo, #fffaf3)) drop-shadow(0 0 1px var(--crown-ink, #2a2118));
   }
   .cross {
     width: 42%;
     height: 42%;
-    color: #2a2118;
-    filter: drop-shadow(0 0 1px #fffaf3);
+    color: var(--note, #2a2118);
+    filter: drop-shadow(0 0 1px var(--note-halo, #fffaf3)) drop-shadow(0 0 1px var(--crown-ink, #2a2118));
   }
   .picks { display: flex; flex-direction: column; gap: 8px; }
   .pick { display: grid; grid-template-columns: 4.6em 1fr; align-items: center; gap: 8px; }
@@ -294,6 +294,24 @@
   .thumb { width: 96px; display: flex; flex-direction: column; gap: 4px; }
   .thumb img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; background: #ddd; }
   .thumb button { min-height: 36px; font-size: 13px; padding: 0 6px; }
+  .palettes { display: flex; flex-direction: column; gap: 8px; }
+  .palette {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    row-gap: 2px;
+    align-items: center;
+    text-align: left;
+    padding: 8px 10px;
+    height: auto;
+  }
+  .palette-swatches { display: flex; grid-row: 1 / span 2; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(36, 28, 22, 0.35); }
+  .palette-swatches i { width: 16px; height: 36px; display: block; }
+  .palette-name { font-size: 16px; }
+  .palette-blurb { color: var(--muted); font-size: 14px; font-weight: 500; font-family: "Palatino Linotype", Palatino, Georgia, serif; }
+  .palette[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+  .palette[aria-pressed="true"] .palette-blurb { color: #f3ecdf; }
   .file-btn { align-self: flex-start; padding: 0 14px; }
   @media (prefers-reduced-motion: reduce) {
     .cell.is-shake { animation: none; }
@@ -305,7 +323,7 @@
     <header>
       <div class="title-row">
         <h1>Crown Garden</h1>
-        <button id="open-picture" class="text-btn" type="button">Picture</button>
+        <button id="open-picture" class="text-btn" type="button">Settings</button>
       </div>
       <div class="topbar">
         <p id="level-name" class="level-name">Easy</p>
@@ -376,9 +394,13 @@
   <div id="picture-sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="picture-title">
     <div class="sheet-inner">
       <div class="sheet-top">
-        <h2 id="picture-title">Picture</h2>
+        <h2 id="picture-title">Settings</h2>
         <button id="close-picture" type="button">Close</button>
       </div>
+      <h3>Bed colors</h3>
+      <p class="caption">Color-blind safe is the default. Every set has eight colors, and each bed keeps its pattern.</p>
+      <div id="palettes" class="palettes" role="radiogroup" aria-label="Bed colors"></div>
+      <h3>Picture</h3>
       <p>Pictures stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once.</p>
       <label class="switch">
         <span>Bed patterns</span>
@@ -416,7 +438,7 @@
   var DB_NAME = "crown-garden";
   var DB_VERSION = 2;
 
-  var CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="#2a2118" stroke-width="1.2" stroke-linejoin="round" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
+  var CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="var(--crown-ink, #2a2118)" stroke-width="1.2" stroke-linejoin="round" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
   var CROSS = '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 
   var GUIDE = [
@@ -462,9 +484,83 @@
   var photoUrls = {};
   var settings = loadSettings();
   var score = loadScore();
+  var currentPalette = engine.paletteById(settings.palette);
+
+  function patternUri(index, ink) {
+    var shapes = [
+      [12, 12, '<path d="M0 3h12M0 9h12" stroke="' + ink + '" stroke-width="2.4"/>'],
+      [12, 12, '<circle cx="3" cy="3" r="1.8" fill="' + ink + '"/><circle cx="9" cy="9" r="1.8" fill="' + ink + '"/>'],
+      [12, 12, '<path d="M3 0v12M9 0v12" stroke="' + ink + '" stroke-width="2.4"/>'],
+      [12, 12, '<path d="M-2 4l12 12M-2-4l12 12M4-2l12 12" stroke="' + ink + '" stroke-width="2.2"/>'],
+      [12, 12, '<path d="M14 4L2 16M14-4L-4 14M8 16L20 4" stroke="' + ink + '" stroke-width="2.2"/>'],
+      [12, 12, '<path d="M0 0l12 12M12 0L0 12" stroke="' + ink + '" stroke-width="1.8"/>'],
+      [12, 12, '<path d="M0 0h6v6H0zM6 6h6v6H6z" fill="' + ink + '"/>'],
+      [16, 10, '<path d="M0 6c2.5-4 5.5-4 8 0s5.5 4 8 0" fill="none" stroke="' + ink + '" stroke-width="1.8"/>']
+    ];
+    var shape = shapes[index];
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + shape[0] + '" height="' + shape[1] + '">' + shape[2] + '</svg>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+  }
+
+  function applyPalette(id) {
+    currentPalette = engine.paletteById(id);
+    settings.palette = currentPalette.id;
+    var root = document.documentElement;
+    root.style.setProperty("--edge", currentPalette.edge);
+    root.style.setProperty("--crown", currentPalette.crown);
+    root.style.setProperty("--crown-ink", currentPalette.crownInk);
+    root.style.setProperty("--note", currentPalette.note);
+    root.style.setProperty("--note-halo", currentPalette.noteHalo);
+    for (var i = 0; i < currentPalette.colors.length; i++) {
+      root.style.setProperty("--bed-" + i, currentPalette.colors[i].fill);
+      root.style.setProperty("--pat-" + i, patternUri(i, currentPalette.colors[i].ink));
+    }
+    var buttons = document.querySelectorAll("[data-palette]");
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].setAttribute("aria-pressed", String(buttons[b].dataset.palette === currentPalette.id));
+    }
+  }
+
+  function renderPalettes() {
+    var wrap = document.getElementById("palettes");
+    wrap.textContent = "";
+    for (var i = 0; i < engine.PALETTES.length; i++) {
+      var item = engine.PALETTES[i];
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "palette";
+      button.dataset.palette = item.id;
+      button.setAttribute("aria-pressed", String(item.id === settings.palette));
+      var swatches = document.createElement("span");
+      swatches.className = "palette-swatches";
+      swatches.setAttribute("aria-hidden", "true");
+      for (var c = 0; c < item.colors.length; c++) {
+        var chip = document.createElement("i");
+        chip.style.backgroundColor = item.colors[c].fill;
+        swatches.appendChild(chip);
+      }
+      var name = document.createElement("span");
+      name.className = "palette-name";
+      name.textContent = item.name;
+      var blurb = document.createElement("span");
+      blurb.className = "palette-blurb";
+      blurb.textContent = item.blurb;
+      button.appendChild(swatches);
+      button.appendChild(name);
+      button.appendChild(blurb);
+      button.addEventListener("click", function (event) {
+        var chosen = event.currentTarget.dataset.palette;
+        if (settings.palette === chosen) return;
+        applyPalette(chosen);
+        saveSettings();
+        if (current) paint();
+      });
+      wrap.appendChild(button);
+    }
+  }
 
   function loadSettings() {
-    var fallback = { patterns: true, pictureMode: "off", pinnedId: null };
+    var fallback = { patterns: true, pictureMode: "off", pinnedId: null, palette: "okabe" };
     try {
       var raw = localStorage.getItem(SETTINGS_KEY);
       if (!raw) return fallback;
@@ -472,7 +568,8 @@
       return {
         patterns: data.patterns !== false,
         pictureMode: data.pictureMode === "pinned" || data.pictureMode === "random" ? data.pictureMode : "off",
-        pinnedId: data.pinnedId == null ? null : data.pinnedId
+        pinnedId: data.pinnedId == null ? null : data.pinnedId,
+        palette: engine.paletteById(data.palette).id
       };
     } catch (e) { return fallback; }
   }
@@ -1001,12 +1098,20 @@
     var bed = regions[r][c];
     var parts = [];
     if (c + 1 < n) {
-      var thickR = regions[r][c + 1] !== bed;
-      parts.push("inset -" + (thickR ? 3 : 1) + "px 0 0 " + (thickR ? "#241c16" : "rgba(36,28,22,0.72)"));
+      if (regions[r][c + 1] !== bed) {
+        parts.push("inset -3px 0 0 " + currentPalette.edge);
+        parts.push("inset -1px 0 0 " + currentPalette.hairline);
+      } else {
+        parts.push("inset -1px 0 0 " + currentPalette.line);
+      }
     }
     if (r + 1 < n) {
-      var thickB = regions[r + 1][c] !== bed;
-      parts.push("inset 0 -" + (thickB ? 3 : 1) + "px 0 " + (thickB ? "#241c16" : "rgba(36,28,22,0.72)"));
+      if (regions[r + 1][c] !== bed) {
+        parts.push("inset 0 -3px 0 " + currentPalette.edge);
+        parts.push("inset 0 -1px 0 " + currentPalette.hairline);
+      } else {
+        parts.push("inset 0 -1px 0 " + currentPalette.line);
+      }
     }
     return parts.join(", ");
   }
@@ -1529,6 +1634,8 @@
   }
 
   function boot() {
+    renderPalettes();
+    applyPalette(settings.palette);
     renderGuide();
     syncPatterns();
     syncPictureForm();
@@ -1591,7 +1698,8 @@
         freeHints: freeHints,
         hint: hint ? { stage: hint.stage, technique: hint.step.technique } : null,
         photo: !!currentPhoto,
-        patterns: settings.patterns !== false
+        patterns: settings.patterns !== false,
+        palette: settings.palette
       };
     }
   };

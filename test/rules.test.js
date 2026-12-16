@@ -151,6 +151,104 @@ test("eight bed colors and the guide techniques", function () {
   }
 });
 
+function linByte(c) {
+  c = c / 255;
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function hexRgb(hex) {
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+
+function labOf(hex, kind) {
+  var rgb = hexRgb(hex);
+  var r = rgb[0];
+  var g = rgb[1];
+  var b = rgb[2];
+  var mats = {
+    protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+    deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]]
+  };
+  if (kind && mats[kind]) {
+    var R = linByte(r);
+    var G = linByte(g);
+    var B = linByte(b);
+    var m = mats[kind];
+    var R2 = Math.min(1, Math.max(0, m[0][0] * R + m[0][1] * G + m[0][2] * B));
+    var G2 = Math.min(1, Math.max(0, m[1][0] * R + m[1][1] * G + m[1][2] * B));
+    var B2 = Math.min(1, Math.max(0, m[2][0] * R + m[2][1] * G + m[2][2] * B));
+    var comp = function (c) { return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; };
+    r = Math.round(comp(R2) * 255);
+    g = Math.round(comp(G2) * 255);
+    b = Math.round(comp(B2) * 255);
+  }
+  var rl = linByte(r);
+  var gl = linByte(g);
+  var bl = linByte(b);
+  var x = rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375;
+  var y = rl * 0.2126729 + gl * 0.7151522 + bl * 0.072175;
+  var z = rl * 0.0193339 + gl * 0.119192 + bl * 0.9503041;
+  var f = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+  var fy = f(y);
+  return [116 * fy - 16, 500 * (f(x / 0.95047) - fy), 200 * (fy - f(z / 1.08883))];
+}
+
+function minDelta(fills, kind) {
+  var labs = [];
+  for (var i = 0; i < fills.length; i++) labs.push(labOf(fills[i], kind));
+  var worst = 1e9;
+  for (var a = 0; a < labs.length; a++) {
+    for (var b = a + 1; b < labs.length; b++) {
+      var d = Math.hypot(labs[a][0] - labs[b][0], labs[a][1] - labs[b][1], labs[a][2] - labs[b][2]);
+      if (d < worst) worst = d;
+    }
+  }
+  return worst;
+}
+
+function contrast(a, b) {
+  function lum(hex) {
+    var rgb = hexRgb(hex);
+    return 0.2126 * linByte(rgb[0]) + 0.7152 * linByte(rgb[1]) + 0.0722 * linByte(rgb[2]);
+  }
+  var L1 = Math.max(lum(a), lum(b));
+  var L2 = Math.min(lum(a), lum(b));
+  return (L1 + 0.05) / (L2 + 0.05);
+}
+
+test("each palette has eight clearly distinct colors", function () {
+  assert(engine.PALETTES.length >= 5, "expected several palettes");
+  assert(engine.PALETTES[0].id === "okabe", "color-blind safe stays the default");
+  assert(engine.paletteById("missing").id === "okabe", "unknown choice falls back to the default");
+  var seen = {};
+  for (var p = 0; p < engine.PALETTES.length; p++) {
+    var palette = engine.PALETTES[p];
+    assert(!seen[palette.id], "duplicate palette " + palette.id);
+    seen[palette.id] = true;
+    assert(palette.colors.length === 8, palette.id + " needs 8 colors");
+    var fills = [];
+    var used = {};
+    for (var i = 0; i < palette.colors.length; i++) {
+      var fill = palette.colors[i].fill;
+      var ink = palette.colors[i].ink;
+      assert(!used[fill], palette.id + " repeats " + fill);
+      used[fill] = true;
+      fills.push(fill);
+      assert(contrast(fill, ink) >= 3, palette.id + " pattern ink is too close to " + fill);
+      var crown = Math.max(contrast(fill, palette.crown), contrast(fill, palette.crownInk));
+      var note = Math.max(contrast(fill, palette.note), contrast(fill, palette.noteHalo));
+      assert(crown >= 3, palette.id + " crown is hard to read on " + fill);
+      assert(note >= 3, palette.id + " notes are hard to read on " + fill);
+    }
+    var apart = minDelta(fills, null);
+    assert(apart >= 20, palette.id + " colors are only " + apart.toFixed(1) + " apart");
+    if (palette.cvd) {
+      assert(minDelta(fills, "protan") >= 15, palette.id + " collapses under protanopia");
+      assert(minDelta(fills, "deutan") >= 15, palette.id + " collapses under deuteranopia");
+    }
+  }
+});
+
 test("bed cap is 30 percent and the even band sits inside it", function () {
   var sizes = [5, 6, 7, 8];
   for (var i = 0; i < sizes.length; i++) {

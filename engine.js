@@ -40,6 +40,66 @@
     { name: "plum", pattern: "checked" },
     { name: "stone", pattern: "wavy" }
   ];
+  /* Eight fills, in bed order, so a hint can still say "the orange striped bed"
+     on every palette. Inks are the pattern marks. cvd palettes are also checked
+     under protanopia and deuteranopia. */
+  var MARKS_LIGHT = {
+    crown: "#f3c84a",
+    crownInk: "#2a2118",
+    note: "#2a2118",
+    noteHalo: "#fffaf3",
+    edge: "#241c16",
+    hairline: "#fffaf3",
+    line: "rgba(36,28,22,0.72)"
+  };
+  var MARKS_NIGHT = {
+    crown: "#f3c84a",
+    crownInk: "#1a1612",
+    note: "#f6f1e8",
+    noteHalo: "#1a1612",
+    edge: "#f4efe4",
+    hairline: "#1a1612",
+    line: "rgba(244,239,228,0.78)"
+  };
+  function palette(id, name, blurb, cvd, marks, fills, inks) {
+    var colors = [];
+    for (var i = 0; i < fills.length; i++) colors.push({ fill: fills[i], ink: inks[i] });
+    return {
+      id: id,
+      name: name,
+      blurb: blurb,
+      cvd: cvd,
+      crown: marks.crown,
+      crownInk: marks.crownInk,
+      note: marks.note,
+      noteHalo: marks.noteHalo,
+      edge: marks.edge,
+      hairline: marks.hairline,
+      line: marks.line,
+      colors: colors
+    };
+  }
+  var PALETTES = [
+    palette("okabe", "Color-blind safe", "Okabe–Ito. The default.", true, MARKS_LIGHT,
+      ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#3A3532"],
+      ["#6a3d00", "#0b4e72", "#e9fff7", "#6a5600", "#e8f5ff", "#4d1e00", "#5c2042", "#f4efe4"]),
+    palette("contrast", "High contrast", "Strong color, wide lightness steps.", false, MARKS_LIGHT,
+      ["#F59E0B", "#38BDF8", "#059669", "#FDE047", "#1D4ED8", "#E11D48", "#A21CAF", "#111827"],
+      ["#3f2200", "#083044", "#e8fff5", "#3f3200", "#e8f1ff", "#3f0610", "#fff0fb", "#f8fafc"]),
+    palette("garden", "Soft garden", "Quieter pastels, with one deep neutral.", false, MARKS_LIGHT,
+      ["#F0C36A", "#9ED4F2", "#3D8F78", "#FFF3B0", "#7FA0D8", "#F0B8A8", "#E4C4DC", "#5C5954"],
+      ["#5c3a08", "#0c3c58", "#e9fff6", "#5c4c10", "#1a2448", "#5c2820", "#4a2040", "#f4efe4"]),
+    palette("tol", "Red-green safe", "A second color-blind set, for deuteranopia and protanopia.", true, MARKS_LIGHT,
+      ["#E8940A", "#4EB4E8", "#0E8A72", "#F5DC62", "#1A4E9A", "#D4531B", "#A84D93", "#E6E1D8"],
+      ["#3f2400", "#062838", "#e7fffb", "#3f3200", "#e8f2ff", "#3a1200", "#fff0f6", "#3a342c"]),
+    palette("night", "Night", "Dark beds, light pattern marks.", false, MARKS_NIGHT,
+      ["#A86520", "#2F6F90", "#0E5A3C", "#E2BE55", "#234E86", "#A34A30", "#8A4570", "#2C2926"],
+      ["#ffe6c8", "#f4fbff", "#e7fff4", "#2A2208", "#e7f1ff", "#ffe8e0", "#ffe6f2", "#f6f1e8"])
+  ];
+  function paletteById(id) {
+    for (var i = 0; i < PALETTES.length; i++) if (PALETTES[i].id === id) return PALETTES[i];
+    return PALETTES[0];
+  }
   var PACKS = {};
   var DEFAULT_ATTEMPTS = 20;
 
@@ -1104,6 +1164,8 @@
   var api = {
     GUIDE: GUIDE,
     BEDS: BEDS,
+    PALETTES: PALETTES,
+    paletteById: paletteById,
     BASE_RANK: BASE_RANK,
     limits: limits,
     analyze: analyze,
