@@ -100,6 +100,12 @@
     for (var i = 0; i < PALETTES.length; i++) if (PALETTES[i].id === id) return PALETTES[i];
     return PALETTES[0];
   }
+  var FEEDBACK_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform";
+  function feedbackUrl(details) {
+    var text = String(details || "");
+    if (text.length > 500) text = text.slice(0, 497) + "...";
+    return FEEDBACK_FORM + "?usp=pp_url&entry.1869797515=&entry.619070059=" + encodeURIComponent(text);
+  }
   var PACKS = {};
   var DEFAULT_ATTEMPTS = 20;
 
@@ -1166,6 +1172,7 @@
     BEDS: BEDS,
     PALETTES: PALETTES,
     paletteById: paletteById,
+    feedbackUrl: feedbackUrl,
     BASE_RANK: BASE_RANK,
     limits: limits,
     analyze: analyze,

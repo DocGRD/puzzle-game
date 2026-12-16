@@ -64,6 +64,8 @@
     line-height: 1;
   }
   .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .title-links { display: flex; align-items: center; gap: 14px; }
+  a.text-btn { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
   .level-name {
     margin: 0;
     font-family: "Segoe UI", system-ui, sans-serif;
@@ -225,6 +227,7 @@
     box-shadow: 0 8px 24px rgba(70, 48, 20, 0.08);
   }
   .settle p { margin: 0; }
+  .settle-actions { display: flex; align-items: center; gap: 8px; }
   .settle button {
     min-height: 44px;
     padding: 0 16px;
@@ -313,6 +316,18 @@
   .palette[aria-pressed="true"] { background: var(--ink); color: var(--card); }
   .palette[aria-pressed="true"] .palette-blurb { color: #f3ecdf; }
   .file-btn { align-self: flex-start; padding: 0 14px; }
+  a.file-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
+    background: var(--card);
+    color: var(--ink);
+    font: 600 15px/1 "Segoe UI", system-ui, sans-serif;
+    text-decoration: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     .cell.is-shake { animation: none; }
   }
@@ -323,7 +338,10 @@
     <header>
       <div class="title-row">
         <h1>Crown Garden</h1>
-        <button id="open-picture" class="text-btn" type="button">Settings</button>
+        <div class="title-links">
+          <a class="text-btn js-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform" target="_blank" rel="noopener noreferrer">Feedback</a>
+          <button id="open-picture" class="text-btn" type="button">Settings</button>
+        </div>
       </div>
       <div class="topbar">
         <p id="level-name" class="level-name">Easy</p>
@@ -355,6 +373,9 @@
       </div>
     </div>
     <p id="status" class="status" aria-live="polite"></p>
+    <p id="restart-feedback" class="feedback-row" hidden>
+      <a class="text-btn js-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform" target="_blank" rel="noopener noreferrer">Feedback</a>
+    </p>
     <div class="frame">
       <div id="board" class="board" role="group" aria-label="Garden grid">
         <div id="photo" class="photo" hidden></div>
@@ -362,7 +383,10 @@
     </div>
     <div id="win" class="settle" hidden>
       <p id="win-text">Settled.</p>
-      <button id="next" type="button">Next</button>
+      <div class="settle-actions">
+        <a class="text-btn js-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform" target="_blank" rel="noopener noreferrer">Feedback</a>
+        <button id="next" type="button">Next</button>
+      </div>
     </div>
     <div id="hint-card" class="hint-card" hidden>
       <p id="hint-kicker" class="hint-kicker"></p>
@@ -416,6 +440,9 @@
       <input id="picture-files" type="file" accept="image/*" multiple hidden>
       <div id="thumbs" class="thumbs"></div>
       <p id="picture-note" class="caption"></p>
+      <h3>Feedback</h3>
+      <p class="caption">Tell us how the garden plays. It opens a form in a new tab, with this garden filled in. Nothing is sent until you submit it.</p>
+      <a class="file-btn js-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform" target="_blank" rel="noopener noreferrer">Send feedback</a>
     </div>
   </div>
   <noscript><p style="padding:16px">Crown Garden needs JavaScript to play.</p></noscript>
@@ -435,6 +462,7 @@
   var STORE_KEY = "crown-garden-queue-v4";
   var SETTINGS_KEY = "crown-garden-settings";
   var SCORE_KEY = "crown-garden-score";
+  var GAME_BUILD = "2026-12-16";
   var DB_NAME = "crown-garden";
   var DB_VERSION = 2;
 
@@ -1038,6 +1066,8 @@
   var currentPhoto = null;
   var removeArmed = null;
   var shakeIndex = -1;
+  var hintsUsed = 0;
+  var showRestartFeedback = false;
 
   function bedPhrase(id) {
     var bed = engine.BEDS[id] || { name: "colored", pattern: "patterned" };
@@ -1192,6 +1222,8 @@
     levelEl.textContent = LEVEL_NAME[current.level];
     eyebrow.textContent = SIZE_NAME[n] + " beds";
     winEl.hidden = !solved;
+    var restartRow = document.getElementById("restart-feedback");
+    if (restartRow) restartRow.hidden = !showRestartFeedback || solved;
     if (solved) winText.textContent = hasPhoto ? "Settled. The picture is open." : "Settled.";
     undoBtn.disabled = history.length === 0;
     resetBtn.disabled = !Array.from(marks).some(Boolean) && hearts === 3 && !hint;
@@ -1231,6 +1263,7 @@
       hearts: hearts,
       score: score,
       freeHints: freeHints,
+      hintsUsed: hintsUsed,
       hint: hint ? { stage: hint.stage, step: hint.step } : null,
       taught: taught.slice()
     });
@@ -1241,6 +1274,7 @@
     hearts = snap.hearts;
     score = snap.score;
     freeHints = snap.freeHints;
+    hintsUsed = snap.hintsUsed || 0;
     hint = snap.hint ? { stage: snap.hint.stage, step: snap.hint.step } : null;
     taught = snap.taught.slice();
     saveScore();
@@ -1252,9 +1286,11 @@
     history = [];
     hearts = 3;
     freeHints = 2;
+    hintsUsed = 0;
     score = scoreAtStart;
     hint = null;
     taught = [];
+    showRestartFeedback = !!(message && message.indexOf("starts again") >= 0);
     saveScore();
     setStatus(message || "Notes are free. A wrong crown costs a heart.", false);
     paint();
@@ -1336,6 +1372,7 @@
     pushHistory();
     if (freeHints > 0) freeHints--;
     else { score--; saveScore(); }
+    hintsUsed++;
     hint = { stage: 1, step: step };
     setStatus("A hint, in three small steps.", false);
     paint();
@@ -1541,7 +1578,38 @@
     }).catch(function () { return file; });
   }
 
+  function gameDetails() {
+    var when = new Date();
+    var date = when.getFullYear() + "-" + (when.getMonth() < 9 ? "0" : "") + (when.getMonth() + 1) + "-" + (when.getDate() < 10 ? "0" : "") + when.getDate();
+    var lines = ["Crown Garden " + GAME_BUILD];
+    if (current) {
+      var crowns = 0;
+      var notes = 0;
+      for (var i = 0; i < marks.length; i++) {
+        if (marks[i] === 2 && current.solution[i]) crowns++;
+        else if (marks[i] === 1) notes++;
+      }
+      lines.push(LEVEL_NAME[current.level] + " " + current.size + "x" + current.size + " seed " + current.seed);
+      lines.push(currentPalette.name + ", patterns " + (settings.patterns ? "on" : "off"));
+      lines.push(hearts + " hearts, " + score + " pts, hints " + hintsUsed);
+      lines.push((isSolved() ? "settled" : crowns + "/" + current.size + " crowns") + (notes ? ", " + notes + " notes" : ""));
+    } else {
+      lines.push("No garden open");
+    }
+    var agent = (navigator.userAgent || "").replace(/\s+/g, " ");
+    if (agent.length > 160) agent = agent.slice(0, 157) + "...";
+    lines.push(agent);
+    lines.push(date);
+    return lines.join("\n");
+  }
+
   function wire() {
+    var feedbackLinks = document.querySelectorAll(".js-feedback");
+    for (var f = 0; f < feedbackLinks.length; f++) {
+      feedbackLinks[f].addEventListener("click", function (event) {
+        event.currentTarget.href = engine.feedbackUrl(gameDetails());
+      });
+    }
     notesBtn.addEventListener("click", function () {
       mode = "notes";
       notesBtn.setAttribute("aria-pressed", "true");

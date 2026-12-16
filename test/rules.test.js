@@ -249,6 +249,21 @@ test("each palette has eight clearly distinct colors", function () {
   }
 });
 
+test("feedback link prefills the garden and leaves the note blank", function () {
+  var details = "Crown Garden 2026-12-16\nEasy 5x5 seed 3\nColor-blind safe, patterns on\n2 hearts, 4 pts, hints 1\n2/5 crowns\nTestBrowser\n2026-12-16";
+  var url = engine.feedbackUrl(details);
+  assert(url.indexOf("https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform?") === 0, "form url");
+  assert(url.indexOf("usp=pp_url") >= 0, "prefill flag");
+  assert(url.indexOf("entry.1869797515=") >= 0, "feedback field present");
+  assert(url.indexOf("entry.1869797515=&") >= 0 || url.slice(-"entry.1869797515=".length) === "entry.1869797515=", "feedback left blank");
+  assert(url.indexOf(encodeURIComponent("Easy 5x5 seed 3")) >= 0, "game details encoded");
+  assert(url.indexOf(encodeURIComponent("2 hearts, 4 pts, hints 1")) >= 0, "progress encoded");
+  assert(url.indexOf("entry.160968786") < 0, "kind of feedback is not prefilled");
+  var long = engine.feedbackUrl(new Array(800).join("a"));
+  assert(long.length < 1800, "url stays short (" + long.length + ")");
+  assert(engine.feedbackUrl("").indexOf("entry.619070059=") >= 0, "empty details still open the form");
+});
+
 test("bed cap is 30 percent and the even band sits inside it", function () {
   var sizes = [5, 6, 7, 8];
   for (var i = 0; i < sizes.length; i++) {

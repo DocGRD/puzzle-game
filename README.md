@@ -13,6 +13,7 @@ Open [index.html](index.html) in a browser, or play the published page. There ar
 - Choose a size (5, 6, 7, or 8) and a level (Easy, Medium, Hard). The level is the hardest solving step the garden needs. Every garden has one solution and can be finished from the steps in the Logic guide, without guessing.
 - Easy and Medium beds are each one connected area. Only Easy may include a single-cell bed. No bed covers more than 30% of the board, and the beds stay in a similar size range. Hard may split one bed into separate pieces that share a color and a pattern.
 - **Hint** explains the next step in three presses: where to look, why, then the move. Each garden includes 2 free hints. Another hint costs 1 point. A hint never costs a heart, and a wrong crown does not offer one. The hint links to that step in the Logic guide.
+- **Feedback**, in the header, in Settings, after a restart, and on the settled screen, opens a form in a new tab. The garden's size, level, seed, palette, and progress are filled in. The note itself is left blank. Nothing is sent until the form is submitted, and no email is asked for.
 - Undo, Reset, and New puzzle are under the board. When the garden is settled, Next loads another puzzle. The solved crowns stay visible.
 - Under Settings, add one photo or a batch from the device. Nothing is uploaded. Choose no picture, one pinned picture, or a random picture for each garden. The picture sits behind the board. A correct crown reveals that bed's part of it, and a split bed reveals every piece at once. Crowns, × notes, the cell lines, and the thick bed borders stay on top.
 - The browser keeps a stock of ready gardens for each size and level. That stock survives reloads and works offline. A background worker refills it. If the browser cannot use a worker or IndexedDB, the game falls back to a smaller queue stored with the page.
@@ -23,7 +24,7 @@ After the first visit, Crown Garden can load with no network. A service worker c
 
 Add it to a phone's home screen from the browser menu (Install app, or Add to Home Screen). The icon is an original crown on warm paper.
 
-Updates: the shell cache is named `crown-garden-shell-v4` in `sw.js`. Bump that name when the page, `engine.js`, the manifest, or the icons change.
+Updates: the shell cache is named `crown-garden-shell-v5` in `sw.js`. Bump that name when the page, `engine.js`, the manifest, or the icons change.
 
 ## Tests
 
@@ -33,6 +34,6 @@ The solver and generator checks live in [test/rules.test.js](test/rules.test.js)
 node test/rules.test.js
 ```
 
-They cover the no-guess guarantee, a unique solution, the size and contiguity rules for Easy, Medium, and Hard, and that every bed palette has eight clearly distinct colors.
+They cover the no-guess guarantee, a unique solution, the size and contiguity rules for Easy, Medium, and Hard, that every bed palette has eight clearly distinct colors, and that the feedback link fills in the garden without writing the player's note.
 
 Family-only. The play logic lives in `engine.js` and `index.html`.
