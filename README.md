@@ -1,26 +1,39 @@
 # Crown Garden
 
-A small family puzzle. Place crowns so each row, each column, and each colored bed holds exactly one, and no two crowns touch, even at a corner.
+A family puzzle. Place one crown in each row, each column, and each colored bed. Crowns cannot touch, even at a corner.
 
-Open [index.html](index.html) in a browser, or play the published page. There are no ads, accounts, or tracking.
+Open [index.html](index.html) in a browser, or play the published page. There are no ads, accounts, or tracking. Pictures you add stay on the device.
 
 ## How to play
 
-- Tap a square to cycle it: empty, then an ×, then a crown. The × is only your note.
-- One crown in each row, each column, and each colored bed.
-- Crowns cannot touch, even at a corner. Conflicts are outlined.
-- A crown that matches the garden glows green and shows a tick. A wrong crown is marked in red. Empty squares stay unmarked.
-- Choose a size (5, 6, 7, or 8) and a level (Easy, Medium, Hard). The level is how long the chain of deductions is, not the size of the board. Every garden has one solution and a clear first step, so it can be finished without guessing.
-- Beds stay in a similar size range. None is allowed to cover more than about two fifths of the board. Easy may still include one single-cell bed, which is the obvious first crown.
-- Undo, Reset, and New puzzle are under the board. When the garden is settled, Next sits under the grid and loads another puzzle immediately. The solved crowns stay visible.
-- The browser keeps a stock of four ready gardens for each size and level. That stock survives reloads and works offline. A background worker refills it, so building a garden does not freeze the board. If the browser cannot use a worker or IndexedDB, the game falls back to a smaller queue stored with the page.
+- Choose **Notes** or **Crown**. In Notes, a tap sets or clears an ×. Notes are free. In Crown, a tap sets or clears a crown.
+- One crown in each row, each column, and each bed. A bed is a color, and on a hard garden it may be split into separate pieces that still share one crown.
+- Every garden starts with 3 hearts. A wrong crown costs a heart. After three wrong crowns the garden starts over. A correct crown earns 1 point and opens that whole bed.
+- Each bed has its own color and its own pattern. The default colors are the Okabe–Ito color-blind-safe set. Under Settings you can switch to high contrast, soft garden, a second red-green-safe set, or night. The choice stays on the device. Patterns stay on unless you turn them off there too.
+- Choose a size (5, 6, 7, or 8) and a level (Easy, Medium, Hard). The level is the hardest solving step the garden needs. Every garden has one solution and can be finished from the steps in the Logic guide, without guessing.
+- Easy and Medium beds are each one connected area. Only Easy may include a single-cell bed. No bed covers more than 30% of the board, and the beds stay in a similar size range. Hard may split one bed into separate pieces that share a color and a pattern.
+- **Hint** explains the next step in three presses: where to look, why, then the move. Each garden includes 2 free hints. Another hint costs 1 point. A hint never costs a heart, and a wrong crown does not offer one. The hint links to that step in the Logic guide.
+- **Feedback**, in the header, in Settings, after a restart, and on the settled screen, opens a form in a new tab. The garden's size, level, seed, palette, and progress are filled in. The note itself is left blank. Nothing is sent until the form is submitted, and no email is asked for.
+- Undo, Reset, and New puzzle are under the board. When the garden is settled, Next loads another puzzle. The solved crowns stay visible.
+- Under Settings, add one photo or a batch from the device. Nothing is uploaded. Choose no picture, one pinned picture, or a random picture for each garden. The picture sits behind the board. A correct crown reveals that bed's part of it, and a split bed reveals every piece at once. Crowns, × notes, the cell lines, and the thick bed borders stay on top.
+- The browser keeps a stock of ready gardens for each size and level. That stock survives reloads and works offline. A background worker refills it. If the browser cannot use a worker or IndexedDB, the game falls back to a smaller queue stored with the page.
 
 ## Install and play offline
 
-After the first visit, Crown Garden can load with no network. A service worker caches the page, manifest, and icons for the `/puzzle-game/` path. New puzzles still come from the saved stock, and the page can build more on the phone itself.
+After the first visit, Crown Garden can load with no network. A service worker caches the page, the puzzle engine, the manifest, and the icons. New puzzles still come from the saved stock, and the page can build more on the device itself.
 
 Add it to a phone's home screen from the browser menu (Install app, or Add to Home Screen). The icon is an original crown on warm paper.
 
-Updates: the shell cache is named `crown-garden-shell-v2` in `sw.js`. Bump that name when the page, manifest, or icons change. The visit that finds the new service worker installs the new cache and lets it take over without reloading the game in progress. The next load uses the new shell. If that next load is online, the page is also fetched fresh and saved. If it is offline, the new cache is served.
+Updates: the shell cache is named `crown-garden-shell-v5` in `sw.js`. Bump that name when the page, `engine.js`, the manifest, or the icons change.
 
-Family-only. The play logic lives in one page.
+## Tests
+
+The solver and generator checks live in [test/rules.test.js](test/rules.test.js). From the repo root:
+
+```
+node test/rules.test.js
+```
+
+They cover the no-guess guarantee, a unique solution, the size and contiguity rules for Easy, Medium, and Hard, that every bed palette has eight clearly distinct colors, and that the feedback link fills in the garden without writing the player's note.
+
+Family-only. The play logic lives in `engine.js` and `index.html`.
