@@ -294,6 +294,14 @@
     color: var(--ink);
   }
   .settle-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .credit {
+    margin: 0;
+    color: var(--muted);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .credit a { color: var(--brass); }
   .text-btn {
     border: 0;
     background: transparent;
@@ -437,6 +445,10 @@
         <div id="photo" class="photo" hidden></div>
       </div>
     </div>
+    <p id="credit" class="credit" hidden>
+      <span id="credit-text"></span>
+      <a id="credit-link" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>
+    </p>
     <div id="win" class="settle" hidden>
       <p id="win-text">Settled.</p>
       <div class="settle-actions">
@@ -485,7 +497,7 @@
       <p class="caption">Color-blind safe is the default. Every set has eight colors. Patterns stay off unless you turn them on.</p>
       <div id="palettes" class="palettes" role="radiogroup" aria-label="Bed colors"></div>
       <h3>Picture</h3>
-      <p>Pictures stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once.</p>
+      <p>Pictures you add stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once. Random from free images uses family-safe Wikimedia Commons pictures of landscapes, animals, plants, and space, and keeps a small cache so later gardens still work offline.</p>
       <label class="switch">
         <span>Bed patterns</span>
         <input id="patterns" type="checkbox">
@@ -505,12 +517,15 @@
       <div class="choice" role="radiogroup" aria-label="Which picture to show">
         <label><input type="radio" name="picture-mode" value="off" checked> No picture</label>
         <label><input type="radio" name="picture-mode" value="pinned"> Pinned picture</label>
-        <label><input type="radio" name="picture-mode" value="random"> Random each garden</label>
+        <label><input type="radio" name="picture-mode" value="random"> Random from my pictures</label>
+        <label><input type="radio" name="picture-mode" value="commons"> Random from free images</label>
       </div>
       <button id="add-pictures" class="file-btn" type="button">Add pictures</button>
       <input id="picture-files" type="file" accept="image/*" multiple hidden>
       <div id="thumbs" class="thumbs"></div>
+      <p class="caption">Free images come from Wikimedia Commons with no account or key. The credit appears when the garden is settled. If the cache is empty and there is no network, the garden uses your own pictures, or the plain board.</p>
       <p id="picture-note" class="caption"></p>
+      <p id="commons-note" class="caption"></p>
       <h3>Feedback</h3>
       <p class="caption">Tell us how the garden plays. It opens a form in a new tab, with this garden filled in. Nothing is sent until you submit it.</p>
       <a class="file-btn js-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform" target="_blank" rel="noopener noreferrer">Send feedback</a>
@@ -518,11 +533,13 @@
   </div>
   <noscript><p style="padding:16px">Crown Garden needs JavaScript to play.</p></noscript>
 <script src="engine.js"></script>
+<script src="commons.js"></script>
 <script>
 (function () {
   "use strict";
   var engine = globalThis.CrownEngine;
-  if (!engine) return;
+  var commonsLib = globalThis.CrownCommons;
+  if (!engine || !commonsLib) return;
 
   var SIZES = [5, 6, 7, 8];
   var LEVELS = ["easy", "medium", "hard"];
@@ -535,7 +552,7 @@
   var SCORE_KEY = "crown-garden-score";
   var GAME_BUILD = "2026-12-22";
   var DB_NAME = "crown-garden";
-  var DB_VERSION = 2;
+  var DB_VERSION = 3;
 
   var CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="var(--crown-ink, #2a2118)" stroke-width="1.2" stroke-linejoin="round" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
   var CROSS = '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8" fill="none" stroke="#fffaf3" stroke-width="5.6" stroke-linecap="round"/><path d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8" fill="none" stroke="#2a2118" stroke-width="3.15" stroke-linecap="round"/></svg>';
@@ -581,6 +598,11 @@
   var showPuzzle = null;
   var photos = [];
   var photoUrls = {};
+  var commonsCache = [];
+  var commonsBusy = false;
+  var commonsFails = 0;
+  var lastCommonsId = null;
+  var pictureSeq = 0;
   var settings = loadSettings();
   var score = loadScore();
   var currentPalette = engine.paletteById(settings.palette);
@@ -668,7 +690,7 @@
         patterns: data.patternsRev === 2 ? data.patterns === true : false,
         patternsRev: 2,
         forbidMarks: data.forbidMarks === true,
-        pictureMode: data.pictureMode === "pinned" || data.pictureMode === "random" ? data.pictureMode : "off",
+        pictureMode: data.pictureMode === "pinned" || data.pictureMode === "random" || data.pictureMode === "commons" ? data.pictureMode : "off",
         pinnedId: data.pinnedId == null ? null : data.pinnedId,
         palette: engine.paletteById(data.palette).id,
         finale: data.finale === "fade" ? "fade" : "fireworks"
@@ -775,6 +797,7 @@
         }
         if (!base.objectStoreNames.contains("meta")) base.createObjectStore("meta", { keyPath: "key" });
         if (!base.objectStoreNames.contains("photos")) base.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
+        if (!base.objectStoreNames.contains("commons")) base.createObjectStore("commons", { keyPath: "id" });
       };
       request.onsuccess = function () {
         if (settled) { request.result.close(); return; }
@@ -941,6 +964,162 @@
         return true;
       });
     } catch (e) { return Promise.resolve(false); }
+  }
+
+  function onlineNow() {
+    return typeof navigator.onLine !== "boolean" || navigator.onLine;
+  }
+
+  function loadCommons() {
+    if (!db) return Promise.resolve();
+    try {
+      var tx = db.transaction("commons", "readonly");
+      return requestToPromise(tx.objectStore("commons").getAll()).then(function (rows) {
+        commonsCache = (rows || []).filter(function (row) {
+          return row && row.id && row.blob;
+        }).map(function (row) {
+          row.source = "commons";
+          return row;
+        });
+      }).catch(function () { commonsCache = []; });
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  function persistCommonsCache() {
+    if (!db) return Promise.resolve();
+    try {
+      var tx = db.transaction("commons", "readwrite");
+      var store = tx.objectStore("commons");
+      store.clear();
+      for (var i = 0; i < commonsCache.length; i++) store.put(commonsCache[i]);
+      return transactionDone(tx).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  function rememberCommons(item) {
+    if (!item || !item.blob) return Promise.resolve(null);
+    item.source = "commons";
+    item.lastUsed = Date.now();
+    var next = commonsCache.filter(function (row) { return row.id !== item.id; });
+    next.push(item);
+    var kept = commonsLib.trimCache(next, commonsLib.CACHE_CAP);
+    var keepIds = commonsLib.knownIds(kept);
+    for (var i = 0; i < commonsCache.length; i++) {
+      var old = commonsCache[i];
+      if (!keepIds[old.id] && photoUrls[old.id]) {
+        URL.revokeObjectURL(photoUrls[old.id]);
+        delete photoUrls[old.id];
+      }
+    }
+    commonsCache = kept;
+    return persistCommonsCache().then(function () { return item; });
+  }
+
+  function touchCommons(item) {
+    if (!item) return;
+    item.lastUsed = Date.now();
+    persistCommonsCache();
+  }
+
+  function fetchJson(url) {
+    return fetch(url, { credentials: "omit" }).then(function (res) {
+      if (!res.ok) throw new Error("commons http " + res.status);
+      return res.json();
+    });
+  }
+
+  function downloadCommons(item) {
+    return fetch(item.imageUrl, { credentials: "omit", mode: "cors" }).then(function (res) {
+      if (!res.ok) throw new Error("commons image");
+      return res.blob();
+    }).then(function (blob) {
+      if (!blob || !blob.size) throw new Error("empty image");
+      item.blob = blob;
+      item.created = Date.now();
+      item.lastUsed = Date.now();
+      item.source = "commons";
+      return item;
+    });
+  }
+
+  function listCategoryFiles(category, topic) {
+    var prefix = commonsLib.pickPrefix();
+    return fetchJson(commonsLib.filesQuery(category, prefix)).then(function (json) {
+      var files = commonsLib.parseQuery(json, topic);
+      if (files.length) return files;
+      return fetchJson(commonsLib.filesQuery(category, "")).then(function (again) {
+        return commonsLib.parseQuery(again, topic);
+      });
+    });
+  }
+
+  function gatherCommonsCandidates(root) {
+    return listCategoryFiles(root.title, root.topic).then(function (files) {
+      if (files.length >= 3) return files;
+      return fetchJson(commonsLib.subcatsQuery(root.title)).then(function (json) {
+        var cats = commonsLib.parseSubcats(json);
+        if (!cats.length) return files;
+        var chosen = cats[(Math.random() * cats.length) | 0];
+        return listCategoryFiles(chosen, root.topic).then(function (more) {
+          if (more.length >= 3) return more;
+          var other = cats[(Math.random() * cats.length) | 0];
+          if (other === chosen) return files.concat(more);
+          return listCategoryFiles(other, root.topic).then(function (extra) {
+            return files.concat(more, extra);
+          });
+        });
+      });
+    });
+  }
+
+  function unusedCommons(files) {
+    var known = commonsLib.knownIds(commonsCache);
+    return (files || []).filter(function (item) { return !known[item.id]; });
+  }
+
+  function fetchOneCommons(attempt) {
+    var tries = attempt || 0;
+    var root = commonsLib.pickRoot();
+    return gatherCommonsCandidates(root).then(function (files) {
+      var pool = unusedCommons(files);
+      if (!pool.length) pool = files || [];
+      var pick = commonsLib.pickFrom(pool);
+      if (!pick) throw new Error("no commons file");
+      return downloadCommons(pick);
+    }).catch(function (error) {
+      if (tries < 3) return fetchOneCommons(tries + 1);
+      throw error;
+    });
+  }
+
+  function fillCommonsStock() {
+    if (commonsBusy || !onlineNow()) return Promise.resolve();
+    if (commonsCache.length >= commonsLib.STOCK_TARGET) return Promise.resolve();
+    if (commonsFails >= 4) return Promise.resolve();
+    commonsBusy = true;
+    return fetchOneCommons().then(function (item) {
+      commonsFails = 0;
+      return rememberCommons(item);
+    }).catch(function () {
+      commonsFails++;
+    }).then(function () {
+      commonsBusy = false;
+      renderCommonsNote();
+      if (settings.pictureMode === "commons" && current && !currentPhoto) applyChosenPhoto();
+      if (commonsCache.length < commonsLib.STOCK_TARGET && onlineNow() && commonsFails < 4) return fillCommonsStock();
+    });
+  }
+
+  function renderCommonsNote() {
+    var note = document.getElementById("commons-note");
+    if (!note) return;
+    if (!commonsCache.length) {
+      note.textContent = onlineNow()
+        ? "No free images cached yet. The first garden in this mode fetches a small stock."
+        : "No free images cached, and this device is offline.";
+      return;
+    }
+    note.textContent = commonsCache.length + (commonsCache.length === 1 ? " free image cached" : " free images cached") + " for offline play.";
   }
 
   function deletePhoto(id) {
@@ -1623,6 +1802,7 @@
     var restartRow = document.getElementById("restart-feedback");
     if (restartRow) restartRow.hidden = !showRestartFeedback || solved;
     if (solved) winText.textContent = hasPhoto ? "Settled. The picture is open." : "Settled.";
+    paintCredit(solved);
     undoBtn.disabled = history.length === 0;
     resetBtn.disabled = !Array.from(marks).some(Boolean) && hearts === 3 && !hint;
     paintHint();
@@ -1803,13 +1983,78 @@
     paint();
   }
 
-  function choosePhoto() {
-    if (settings.pictureMode === "off" || !photos.length) return null;
-    if (settings.pictureMode === "pinned") {
-      for (var i = 0; i < photos.length; i++) if (photos[i].id === settings.pinnedId) return photos[i];
-      return null;
+  function paintCredit(solved) {
+    var box = document.getElementById("credit");
+    var text = document.getElementById("credit-text");
+    var link = document.getElementById("credit-link");
+    if (!box || !text || !link) return;
+    var item = currentPhoto && currentPhoto.source === "commons" ? currentPhoto : null;
+    if (!solved || !item) {
+      box.hidden = true;
+      return;
     }
-    return photos[(Math.random() * photos.length) | 0];
+    box.hidden = false;
+    text.textContent = commonsLib.creditLine(item) + " · ";
+    link.href = item.pageUrl || "https://commons.wikimedia.org/";
+    link.hidden = false;
+  }
+
+  function avoidLastCommons() {
+    var skip = {};
+    if (lastCommonsId) skip[lastCommonsId] = true;
+    return skip;
+  }
+
+  function choosePhoto() {
+    var pick = commonsLib.chooseSource({
+      mode: settings.pictureMode,
+      online: onlineNow(),
+      commons: commonsCache,
+      photos: photos,
+      pinnedId: settings.pinnedId,
+      avoid: avoidLastCommons()
+    });
+    if (pick.kind === "commons" || pick.kind === "device") return pick.photo || null;
+    return null;
+  }
+
+  function applyChosenPhoto() {
+    currentPhoto = choosePhoto();
+    if (currentPhoto) {
+      urlFor(currentPhoto);
+      if (currentPhoto.source === "commons") {
+        lastCommonsId = currentPhoto.id;
+        touchCommons(currentPhoto);
+      }
+    }
+    if (current) paint();
+  }
+
+  function ensureCommonsPhoto(seq) {
+    if (settings.pictureMode !== "commons") return Promise.resolve();
+    if (currentPhoto && currentPhoto.source === "commons") {
+      fillCommonsStock();
+      return Promise.resolve();
+    }
+    if (commonsCache.length) {
+      applyChosenPhoto();
+      fillCommonsStock();
+      return Promise.resolve();
+    }
+    if (!onlineNow()) {
+      applyChosenPhoto();
+      return Promise.resolve();
+    }
+    return fetchOneCommons().then(function (item) {
+      return rememberCommons(item);
+    }).then(function () {
+      if (seq !== pictureSeq || settings.pictureMode !== "commons") return;
+      applyChosenPhoto();
+      fillCommonsStock();
+    }).catch(function () {
+      if (seq !== pictureSeq) return;
+      applyChosenPhoto();
+    });
   }
 
   function urlFor(photo) {
@@ -1831,10 +2076,18 @@
     memory.level = current.level;
     memory.current = { size: current.size, level: current.level, seed: current.seed, regions: regions };
     scoreAtStart = score;
+    pictureSeq++;
     currentPhoto = choosePhoto();
-    if (currentPhoto) urlFor(currentPhoto);
+    if (currentPhoto) {
+      urlFor(currentPhoto);
+      if (currentPhoto.source === "commons") {
+        lastCommonsId = currentPhoto.id;
+        touchCommons(currentPhoto);
+      }
+    }
     ensureBoard(current.size);
     freshAttempt("Notes are free. A wrong crown costs a heart.");
+    if (settings.pictureMode === "commons") ensureCommonsPhoto(pictureSeq);
     saveMeta();
     refill();
   }
@@ -1957,6 +2210,7 @@
       ? photos.length + (photos.length === 1 ? " picture saved on this device." : " pictures saved on this device.")
       : "No pictures yet. Add one, or several.";
     if (photos.length >= PHOTO_CAP) note.textContent += " This garden holds " + PHOTO_CAP + ".";
+    renderCommonsNote();
   }
 
   function syncPictureForm() {
@@ -1965,7 +2219,8 @@
     var finaleRadios = document.querySelectorAll("input[name='finale']");
     var finaleValue = settings.finale === "fade" ? "fade" : "fireworks";
     for (var k = 0; k < finaleRadios.length; k++) finaleRadios[k].checked = finaleRadios[k].value === finaleValue;
-    document.getElementById("open-picture").setAttribute("aria-pressed", String(settings.pictureMode !== "off" && photos.length > 0));
+    var pictureOn = settings.pictureMode === "commons" || (settings.pictureMode !== "off" && photos.length > 0);
+    document.getElementById("open-picture").setAttribute("aria-pressed", String(pictureOn));
   }
 
   function openPicture() {
@@ -2119,9 +2374,22 @@
         saveSettings();
         syncPictureForm();
         renderThumbs();
-        if (current) { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
+        pictureSeq++;
+        if (current) {
+          applyChosenPhoto();
+          if (settings.pictureMode === "commons") ensureCommonsPhoto(pictureSeq);
+        } else if (settings.pictureMode === "commons") fillCommonsStock();
       });
     }
+    window.addEventListener("online", function () {
+      commonsFails = 0;
+      renderCommonsNote();
+      if (settings.pictureMode === "commons") {
+        if (current && (!currentPhoto || currentPhoto.source !== "commons")) ensureCommonsPhoto(++pictureSeq);
+        else fillCommonsStock();
+      }
+    });
+    window.addEventListener("offline", function () { renderCommonsNote(); });
     document.getElementById("add-pictures").addEventListener("click", function () {
       document.getElementById("picture-files").click();
     });
@@ -2146,7 +2414,8 @@
           saveSettings();
           syncPictureForm();
         }
-        if (current && !currentPhoto) { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
+        if (current && !currentPhoto && settings.pictureMode !== "commons") { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
+        if (current && settings.pictureMode === "commons" && (!currentPhoto || currentPhoto.source !== "commons")) applyChosenPhoto();
       });
     });
   }
@@ -2163,11 +2432,13 @@
     setStatus("Opening the garden.", false);
     openDb().then(function (base) {
       db = base;
-      return loadDb().then(loadPhotos);
+      return loadDb().then(loadPhotos).then(loadCommons);
     }).catch(function () {
       db = null;
       restoreLocal();
     }).then(function () {
+      renderCommonsNote();
+      if (settings.pictureMode === "commons") fillCommonsStock();
       var wanted = pendingPlay || { size: memory.size, level: memory.level };
       if (!bucket(wanted.size, wanted.level).puzzles.length && wanted.size <= 6) {
         stockRoom(engine.puzzleFromSeed(takeSeed(wanted.size), wanted.size, wanted.level, 16));
@@ -2216,6 +2487,9 @@
         freeHints: freeHints,
         hint: hint ? { stage: hint.stage, technique: hint.step.technique } : null,
         photo: !!currentPhoto,
+        pictureMode: settings.pictureMode,
+        commonsCredit: currentPhoto && currentPhoto.source === "commons" ? commonsLib.creditLine(currentPhoto) : "",
+        commonsCache: commonsCache.length,
         patterns: settings.patterns === true,
         forbidMarks: settings.forbidMarks === true,
         finishCrown: finishCrown,
