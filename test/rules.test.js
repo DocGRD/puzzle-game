@@ -458,5 +458,18 @@ test("a solved placement from the grower matches the only solution", function ()
   assert(checked >= 4, "not enough samples");
 });
 
+test("play page can close a hint, keep one settled message, and hide settled patterns", function () {
+  var html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert(html.indexOf('id="hint-dismiss"') >= 0, "hint card needs a close control");
+  assert(html.indexOf("function dismissHint") >= 0, "dismissHint missing");
+  assert(html.indexOf('hint-dismiss").addEventListener("click", dismissHint)') >= 0, "close control is not wired");
+  assert(html.indexOf("else if (hint) dismissHint()") >= 0, "Escape should close an open hint");
+  assert(html.indexOf("if (!hint || isSolved()) return { focus: focus, move: move };") >= 0, "solved boards should drop hint marks");
+  assert(html.indexOf('setStatus(currentPhoto ? "Settled. The picture is open."') < 0, "status line still repeats the settled picture message");
+  assert(html.indexOf('winText.textContent = hasPhoto ? "Settled. The picture is open." : "Settled."') >= 0, "settled banner copy");
+  assert(html.indexOf(".board.is-settled .cell { background-image: none !important; }") >= 0, "settled boards should hide bed patterns");
+  assert(html.indexOf('boardEl.classList.toggle("is-settled", solved && !finaleShowMarks)') >= 0, "paint should mark a settled board");
+});
+
 console.log(passed + " passed, " + failed + " failed");
 if (failed) process.exit(1);

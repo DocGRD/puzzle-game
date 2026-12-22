@@ -169,7 +169,15 @@
   .board.is-clear { box-shadow: none; }
   .board.is-finale .cell,
   .board.is-clear .cell { box-shadow: none !important; }
-  .board.is-clear .cell { background-image: none !important; }
+  .board.is-finale .cell,
+  .board.is-clear .cell,
+  .board.is-settled .cell { background-image: none !important; }
+  .board.is-finale .cell.is-hint,
+  .board.is-finale .cell.is-move,
+  .board.is-clear .cell.is-hint,
+  .board.is-clear .cell.is-move,
+  .board.is-settled .cell.is-hint,
+  .board.is-settled .cell.is-move { outline: none; }
   .board.is-clear.has-photo .cell { background-color: transparent !important; }
   .board.is-clear .crown,
   .board.is-clear .cross,
@@ -220,8 +228,15 @@
     padding: 12px 14px;
     box-shadow: 0 8px 24px rgba(70, 48, 20, 0.08);
   }
+  .hint-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
   .hint-kicker {
     margin: 0 0 4px;
+    flex: 1;
     font-family: "Segoe UI", system-ui, sans-serif;
     font-size: 13px;
     font-weight: 700;
@@ -230,6 +245,12 @@
   }
   .hint-card p { margin: 0; }
   .hint-card button { margin-top: 10px; padding: 0 12px; background: transparent; }
+  .hint-card .hint-dismiss {
+    margin-top: 0;
+    flex: 0 0 auto;
+    min-width: 44px;
+    padding: 0 12px;
+  }
   .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   .actions .wide { grid-column: 1 / -1; }
   .actions button:disabled { opacity: 0.38; cursor: default; }
@@ -412,7 +433,10 @@
       </div>
     </div>
     <div id="hint-card" class="hint-card" hidden>
-      <p id="hint-kicker" class="hint-kicker"></p>
+      <div class="hint-top">
+        <p id="hint-kicker" class="hint-kicker"></p>
+        <button id="hint-dismiss" class="hint-dismiss" type="button" aria-label="Close hint">Close</button>
+      </div>
       <p id="hint-text"></p>
       <button id="hint-guide" type="button">See this step in the logic guide</button>
     </div>
@@ -491,7 +515,7 @@
   var STORE_KEY = "crown-garden-queue-v4";
   var SETTINGS_KEY = "crown-garden-settings";
   var SCORE_KEY = "crown-garden-score";
-  var GAME_BUILD = "2026-12-16";
+  var GAME_BUILD = "2026-12-22";
   var DB_NAME = "crown-garden";
   var DB_VERSION = 2;
 
@@ -1450,7 +1474,7 @@
   function hintFocus() {
     var focus = {};
     var move = {};
-    if (!hint) return { focus: focus, move: move };
+    if (!hint || isSolved()) return { focus: focus, move: move };
     var step = hint.step;
     var list = hint.stage < 3 ? (step.focus || []) : (step.place || step.clear || []);
     var bag = hint.stage < 3 ? focus : move;
@@ -1468,6 +1492,7 @@
     var cells = boardEl.querySelectorAll(".cell");
     var hasPhoto = !!(currentPhoto && photoUrls[currentPhoto.id]);
     boardEl.classList.toggle("has-photo", hasPhoto);
+    boardEl.classList.toggle("is-settled", solved && !finaleShowMarks);
     if (hasPhoto) {
       photoEl.hidden = false;
       photoEl.style.backgroundImage = "url(\"" + photoUrls[currentPhoto.id] + "\")";
@@ -1523,7 +1548,7 @@
   }
 
   function paintHint() {
-    if (!hint) {
+    if (!hint || isSolved()) {
       hintCard.hidden = true;
       var label = freeHints > 0 ? "Hint · " + freeHints + " free" : "Hint · 1 pt";
       hintBtn.textContent = label;
@@ -1543,8 +1568,9 @@
   }
 
   function setStatus(text, bad) {
-    statusEl.textContent = text;
+    statusEl.textContent = text || "";
     statusEl.classList.toggle("is-bad", !!bad);
+    statusEl.hidden = !text;
   }
 
   function pushHistory() {
@@ -1614,7 +1640,8 @@
       setStatus(mode === "notes" ? "Notes are free." : "One crown in each row, column, and bed.", false);
     }
     if (isSolved()) {
-      setStatus(currentPhoto ? "Settled. The picture is open." : "Settled. Every crown has its row, column, and bed.", false);
+      hint = null;
+      setStatus("", false);
       paint();
       nextBtn.focus();
       return;
@@ -1636,6 +1663,14 @@
       if (marks[i] === 1 && !current.solution[i] && list.indexOf(i) < 0) list.push(i);
     }
     return list;
+  }
+
+  function dismissHint() {
+    if (!hint) return;
+    hint = null;
+    setStatus(mode === "notes" ? "Notes are free." : "One crown in each row, column, and bed.", false);
+    paint();
+    hintBtn.focus();
   }
 
   function openHint() {
@@ -1916,6 +1951,7 @@
       crownBtn.setAttribute("aria-pressed", "true");
     });
     hintBtn.addEventListener("click", openHint);
+    document.getElementById("hint-dismiss").addEventListener("click", dismissHint);
     document.getElementById("hint-guide").addEventListener("click", function () {
       if (hint) openGuide(hint.step.technique);
     });
@@ -1931,6 +1967,7 @@
       if (event.key !== "Escape") return;
       if (!guideEl.hidden) closeGuide();
       else if (!pictureEl.hidden) closePicture();
+      else if (hint) dismissHint();
     });
     var sizeButtons = document.querySelectorAll("[data-size]");
     for (var i = 0; i < sizeButtons.length; i++) {
