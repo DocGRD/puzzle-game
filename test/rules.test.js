@@ -496,6 +496,9 @@ test("play page can close a hint, keep one settled message, and hide settled pat
   assert(html.indexOf("function ruledSquares") >= 0, "ruled-out squares are computed");
   assert(html.indexOf('opacity="0.38"') >= 0, "patterns are softened");
   assert(html.indexOf("finish: finishCrown") >= 0, "finale uses the finishing crown");
+  assert(html.indexOf('value="commons"> Random from free images') >= 0, "free image mode is on the play page");
+  assert(html.indexOf('id="credit"') >= 0 && html.indexOf("function paintCredit") >= 0, "settled credit is on the play page");
+  assert(html.indexOf('src="commons.js"') >= 0, "commons helper is loaded");
 });
 
 console.log(passed + " passed, " + failed + " failed");
