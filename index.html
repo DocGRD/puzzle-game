@@ -157,6 +157,19 @@
   .no-patterns .bed-4, .no-patterns .bed-5, .no-patterns .bed-6, .no-patterns .bed-7 { background-image: none; }
   .board.has-photo .cell.is-open { background-color: transparent; background-image: none; }
   .board:not(.has-photo) .cell.is-open { background-blend-mode: lighten; }
+  .cell.is-ruled::after {
+    content: "";
+    position: absolute;
+    inset: 22%;
+    border-radius: 5px;
+    background: rgba(42, 36, 32, 0.12);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .board.has-photo .cell.is-ruled::after { background: rgba(255, 250, 243, 0.28); }
+  .board.is-finale .cell.is-ruled::after,
+  .board.is-clear .cell.is-ruled::after,
+  .board.is-settled .cell.is-ruled::after { display: none; }
   .finale {
     position: absolute;
     inset: 0;
@@ -469,21 +482,26 @@
         <button id="close-picture" type="button">Close</button>
       </div>
       <h3>Bed colors</h3>
-      <p class="caption">Color-blind safe is the default. Every set has eight colors, and each bed keeps its pattern.</p>
+      <p class="caption">Color-blind safe is the default. Every set has eight colors. Patterns stay off unless you turn them on.</p>
       <div id="palettes" class="palettes" role="radiogroup" aria-label="Bed colors"></div>
       <h3>Picture</h3>
       <p>Pictures stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once.</p>
       <label class="switch">
         <span>Bed patterns</span>
-        <input id="patterns" type="checkbox" checked>
+        <input id="patterns" type="checkbox">
       </label>
-      <p class="caption">Patterns are on so each bed has its own texture, not only a color. Turn them off if you prefer color alone.</p>
+      <p class="caption">Patterns are off unless you turn them on. When they are on, the marks stay soft so each bed still has a quiet texture.</p>
+      <label class="switch">
+        <span>Highlight ruled-out squares</span>
+        <input id="forbid-marks" type="checkbox">
+      </label>
+      <p class="caption">Off unless you turn it on. A placed crown then lightly marks the squares it rules out: its row, its column, its bed, and every touching square.</p>
       <h3>Finish animation</h3>
       <div class="choice" role="radiogroup" aria-label="Finish animation">
         <label><input type="radio" name="finale" value="fireworks" checked> Fireworks</label>
         <label><input type="radio" name="finale" value="fade"> Simple fade</label>
       </div>
-      <p class="caption">When a garden is settled, the lines burn away and the marks go off like fireworks. Simple fade is quieter. If your phone asks for less motion, the fade is used. Tap the picture to skip.</p>
+      <p class="caption">When a garden is settled, a fuse lights on the finishing crown and burns outward, splitting at each join, then the marks go off like fireworks. Simple fade is quieter. If your phone asks for less motion, the fade is used. Tap the picture to skip.</p>
       <div class="choice" role="radiogroup" aria-label="Which picture to show">
         <label><input type="radio" name="picture-mode" value="off" checked> No picture</label>
         <label><input type="radio" name="picture-mode" value="pinned"> Pinned picture</label>
@@ -569,17 +587,17 @@
 
   function patternUri(index, ink) {
     var shapes = [
-      [12, 12, '<path d="M0 3h12M0 9h12" stroke="' + ink + '" stroke-width="2.4"/>'],
-      [12, 12, '<circle cx="3" cy="3" r="1.8" fill="' + ink + '"/><circle cx="9" cy="9" r="1.8" fill="' + ink + '"/>'],
-      [12, 12, '<path d="M3 0v12M9 0v12" stroke="' + ink + '" stroke-width="2.4"/>'],
-      [12, 12, '<path d="M-2 4l12 12M-2-4l12 12M4-2l12 12" stroke="' + ink + '" stroke-width="2.2"/>'],
-      [12, 12, '<path d="M14 4L2 16M14-4L-4 14M8 16L20 4" stroke="' + ink + '" stroke-width="2.2"/>'],
-      [12, 12, '<path d="M0 0l12 12M12 0L0 12" stroke="' + ink + '" stroke-width="1.8"/>'],
-      [12, 12, '<path d="M0 0h6v6H0zM6 6h6v6H6z" fill="' + ink + '"/>'],
-      [16, 10, '<path d="M0 6c2.5-4 5.5-4 8 0s5.5 4 8 0" fill="none" stroke="' + ink + '" stroke-width="1.8"/>']
+      [14, 14, '<path d="M0 4h14M0 10h14" stroke="' + ink + '" stroke-width="1.15"/>'],
+      [14, 14, '<circle cx="4" cy="4" r="1.15" fill="' + ink + '"/><circle cx="10" cy="10" r="1.15" fill="' + ink + '"/>'],
+      [14, 14, '<path d="M4 0v14M10 0v14" stroke="' + ink + '" stroke-width="1.15"/>'],
+      [14, 14, '<path d="M-2 5l14 14M-2-3l14 14M5-2l14 14" stroke="' + ink + '" stroke-width="1.1"/>'],
+      [14, 14, '<path d="M16 5L2 19M16-3L-2 15M9 16L23 2" stroke="' + ink + '" stroke-width="1.1"/>'],
+      [14, 14, '<path d="M0 0l14 14M14 0L0 14" stroke="' + ink + '" stroke-width="1"/>'],
+      [14, 14, '<path d="M0 0h7v7H0zM7 7h7v7H7z" fill="' + ink + '"/>'],
+      [18, 12, '<path d="M0 7c2.8-4.2 6.2-4.2 9 0s6.2 4.2 9 0" fill="none" stroke="' + ink + '" stroke-width="1.05"/>']
     ];
     var shape = shapes[index];
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + shape[0] + '" height="' + shape[1] + '">' + shape[2] + '</svg>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + shape[0] + '" height="' + shape[1] + '"><g opacity="0.38">' + shape[2] + '</g></svg>';
     return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
   }
 
@@ -641,13 +659,15 @@
   }
 
   function loadSettings() {
-    var fallback = { patterns: true, pictureMode: "off", pinnedId: null, palette: "okabe", finale: "fireworks" };
+    var fallback = { patterns: false, patternsRev: 2, forbidMarks: false, pictureMode: "off", pinnedId: null, palette: "okabe", finale: "fireworks" };
     try {
       var raw = localStorage.getItem(SETTINGS_KEY);
       if (!raw) return fallback;
       var data = JSON.parse(raw);
       return {
-        patterns: data.patterns !== false,
+        patterns: data.patternsRev === 2 ? data.patterns === true : false,
+        patternsRev: 2,
+        forbidMarks: data.forbidMarks === true,
         pictureMode: data.pictureMode === "pinned" || data.pictureMode === "random" ? data.pictureMode : "off",
         pinnedId: data.pinnedId == null ? null : data.pinnedId,
         palette: engine.paletteById(data.palette).id,
@@ -1121,6 +1141,7 @@
   var removeArmed = null;
   var shakeIndex = -1;
   var hintsUsed = 0;
+  var finishCrown = -1;
   var showRestartFeedback = false;
   var finaleState = "idle";
   var finaleRun = null;
@@ -1148,9 +1169,11 @@
   }
 
   function syncPatterns() {
-    document.body.classList.toggle("no-patterns", !settings.patterns);
+    document.body.classList.toggle("no-patterns", settings.patterns !== true);
     var box = document.getElementById("patterns");
-    if (box) box.checked = settings.patterns !== false;
+    if (box) box.checked = settings.patterns === true;
+    var forbid = document.getElementById("forbid-marks");
+    if (forbid) forbid.checked = settings.forbidMarks === true;
   }
 
   function heartMarkup(on) {
@@ -1238,8 +1261,9 @@
   function startFinale() {
     if (finaleState !== "idle" || !isSolved()) return;
     var lists = markLists();
+    if (finishCrown < 0 && lists.crowns.length) finishCrown = lists.crowns[lists.crowns.length - 1];
     finaleRun = {
-      script: engine.finaleScript({ size: current.size, xs: lists.xs, crowns: lists.crowns, mode: finaleChoice() }),
+      script: engine.finaleScript({ size: current.size, xs: lists.xs, crowns: lists.crowns, mode: finaleChoice(), finish: finishCrown }),
       t0: performance.now()
     };
     finalePopped = {};
@@ -1334,47 +1358,81 @@
       if (seg.axis === "h") return [seg.c * cellSize, seg.r * cellSize, (seg.c + 1) * cellSize, seg.r * cellSize];
       return [seg.c * cellSize, seg.r * cellSize, seg.c * cellSize, (seg.r + 1) * cellSize];
     }
+    function lerp(pts, u) {
+      return { x: pts[0] + (pts[2] - pts[0]) * u, y: pts[1] + (pts[3] - pts[1]) * u };
+    }
+    function burnProgress(burn, time) {
+      if (time <= burn.t0) return 0;
+      if (time >= burn.t1) return 1;
+      return (time - burn.t0) / (burn.t1 - burn.t0);
+    }
+    function drawSeg(pts, u0, u1, thickLine) {
+      if (u1 - u0 <= 0.001) return;
+      var a = lerp(pts, u0);
+      var b = lerp(pts, u1);
+      ctx.strokeStyle = currentPalette.edge;
+      ctx.lineWidth = thickLine ? 3 : 1.25;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      if (thickLine) {
+        ctx.strokeStyle = currentPalette.hairline;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
     ctx.lineCap = "square";
-    var spark = null;
+    var sparks = [];
     for (var i = 0; i < script.segments.length; i++) {
       var seg = script.segments[i];
       if (script.mode === "fireworks" && seg.t1 <= elapsed) continue;
       var alpha = script.mode === "fade" ? frame.lineAlpha : 1;
       if (alpha <= 0) continue;
       var pts = points(seg);
-      var x0 = pts[0];
-      var y0 = pts[1];
-      var x1 = pts[2];
-      var y1 = pts[3];
-      if (script.mode === "fireworks" && elapsed >= seg.t0 && elapsed < seg.t1) {
-        var u = (elapsed - seg.t0) / (seg.t1 - seg.t0);
-        spark = { x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u };
-        x0 = spark.x;
-        y0 = spark.y;
-      }
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = currentPalette.edge;
-      ctx.lineWidth = thick(seg) ? 3 : 1.25;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-      if (thick(seg)) {
-        ctx.strokeStyle = currentPalette.hairline;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      if (script.mode !== "fireworks" || !seg.burns || !seg.burns.length || elapsed < seg.t0) {
+        drawSeg(pts, 0, 1, thick(seg));
+        continue;
+      }
+      var fromA = 0;
+      var fromB = 0;
+      var fromMidA = 0;
+      var fromMidB = 0;
+      for (var bi = 0; bi < seg.burns.length; bi++) {
+        var burn = seg.burns[bi];
+        var p = burnProgress(burn, elapsed);
+        if (burn.from === "a") fromA = Math.max(fromA, p);
+        else if (burn.from === "b") fromB = Math.max(fromB, p);
+        else if (burn.toward === "a") fromMidA = Math.max(fromMidA, p);
+        else if (burn.toward === "b") fromMidB = Math.max(fromMidB, p);
+        if (p > 0 && p < 1) {
+          if (burn.from === "a") sparks.push(lerp(pts, p));
+          else if (burn.from === "b") sparks.push(lerp(pts, 1 - p));
+          else if (burn.toward === "a") sparks.push(lerp(pts, 0.5 - 0.5 * p));
+          else sparks.push(lerp(pts, 0.5 + 0.5 * p));
+        }
+      }
+      if (fromMidA || fromMidB) {
+        drawSeg(pts, 0, 0.5 - 0.5 * fromMidA, thick(seg));
+        drawSeg(pts, 0.5 + 0.5 * fromMidB, 1, thick(seg));
+      } else {
+        drawSeg(pts, fromA, 1 - fromB, thick(seg));
       }
     }
     ctx.globalAlpha = 1;
-    if (spark && script.mode === "fireworks") {
-      var glow = ctx.createRadialGradient(spark.x, spark.y, 0, spark.x, spark.y, 14);
-      glow.addColorStop(0, "rgba(255,250,220,1)");
-      glow.addColorStop(0.45, "rgba(255,170,40,0.85)");
-      glow.addColorStop(1, "rgba(255,90,0,0)");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(spark.x, spark.y, 14, 0, Math.PI * 2);
-      ctx.fill();
+    if (script.mode === "fireworks") {
+      for (var s = 0; s < sparks.length; s++) {
+        var spark = sparks[s];
+        var glow = ctx.createRadialGradient(spark.x, spark.y, 0, spark.x, spark.y, 14);
+        glow.addColorStop(0, "rgba(255,250,220,1)");
+        glow.addColorStop(0.45, "rgba(255,170,40,0.85)");
+        glow.addColorStop(1, "rgba(255,90,0,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(spark.x, spark.y, 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     var cells = boardEl.querySelectorAll(".cell");
     function popList(list, big) {
@@ -1471,6 +1529,30 @@
     return crowns === n;
   }
 
+  function ruledSquares() {
+    var ruled = {};
+    if (!settings.forbidMarks || !current || isSolved()) return ruled;
+    var n = current.size;
+    var crowns = [];
+    var i;
+    for (i = 0; i < marks.length; i++) if (marks[i] === 2) crowns.push(i);
+    for (var c = 0; c < crowns.length; c++) {
+      var crown = crowns[c];
+      var cr = (crown / n) | 0;
+      var cc = crown % n;
+      var bed = current.regions[cr][cc];
+      for (i = 0; i < n * n; i++) {
+        if (marks[i] === 2) continue;
+        var r = (i / n) | 0;
+        var col = i % n;
+        if (r === cr || col === cc || current.regions[r][col] === bed || Math.max(Math.abs(r - cr), Math.abs(col - cc)) === 1) {
+          ruled[i] = true;
+        }
+      }
+    }
+    return ruled;
+  }
+
   function hintFocus() {
     var focus = {};
     var move = {};
@@ -1489,6 +1571,7 @@
     var solved = isSolved();
     var opened = openBeds();
     var lights = hintFocus();
+    var ruled = ruledSquares();
     var cells = boardEl.querySelectorAll(".cell");
     var hasPhoto = !!(currentPhoto && photoUrls[currentPhoto.id]);
     boardEl.classList.toggle("has-photo", hasPhoto);
@@ -1510,6 +1593,7 @@
       if (marks[i] === 2 && current.solution && !current.solution[i]) cls += " is-wrong";
       if (lights.move[i]) cls += " is-move";
       else if (lights.focus[i]) cls += " is-hint";
+      if (ruled[i]) cls += " is-ruled";
       if (i === shakeIndex) cls += " is-shake";
       if ((finaleState === "running" || (finaleState === "done" && !finaleShowMarks)) && (finalePopped[i + "x"] || finalePopped[i + "c"] || finaleState === "done")) {
         cls += " is-gone";
@@ -1521,6 +1605,7 @@
       cell.style.boxShadow = shadow;
       var note = marks[i] === 2 ? "a crown" : marks[i] === 1 ? "an × note" : "empty";
       if (opened[bed]) note += ", bed open";
+      if (ruled[i]) note += ", ruled out";
       if (marks[i] === 2 && !current.solution[i]) note += ", wrong";
       cell.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1) + ", " + bedPhrase(bed) + " bed, " + note);
       cell.innerHTML = marks[i] === 2 ? CROWN : marks[i] === 1 ? CROSS : "";
@@ -1581,7 +1666,8 @@
       freeHints: freeHints,
       hintsUsed: hintsUsed,
       hint: hint ? { stage: hint.stage, step: hint.step } : null,
-      taught: taught.slice()
+      taught: taught.slice(),
+      finishCrown: finishCrown
     });
   }
 
@@ -1593,6 +1679,7 @@
     hintsUsed = snap.hintsUsed || 0;
     hint = snap.hint ? { stage: snap.hint.stage, step: snap.hint.step } : null;
     taught = snap.taught.slice();
+    finishCrown = snap.finishCrown == null ? -1 : snap.finishCrown;
     saveScore();
   }
 
@@ -1607,6 +1694,7 @@
     score = scoreAtStart;
     hint = null;
     taught = [];
+    finishCrown = -1;
     showRestartFeedback = !!(message && message.indexOf("starts again") >= 0);
     saveScore();
     setStatus(message || "Notes are free. A wrong crown costs a heart.", false);
@@ -1630,10 +1718,12 @@
       setStatus("That crown does not belong here. " + hearts + (hearts === 1 ? " heart" : " hearts") + " left.", true);
     } else if (next === 2 && current.solution[index]) {
       score++;
+      finishCrown = index;
       saveScore();
       setStatus("The " + bedPhrase(current.regions[(index / current.size) | 0][index % current.size]) + " bed opens.", false);
     } else if (prev === 2 && current.solution[index]) {
       score = Math.max(0, score - 1);
+      if (finishCrown === index) finishCrown = -1;
       saveScore();
       setStatus("Notes are free. A wrong crown costs a heart.", false);
     } else if (!isSolved()) {
@@ -1881,6 +1971,7 @@
   function openPicture() {
     pictureEl.hidden = false;
     syncPictureForm();
+    syncPatterns();
     renderThumbs();
     document.getElementById("close-picture").focus();
   }
@@ -2007,8 +2098,15 @@
     }
     document.getElementById("patterns").addEventListener("change", function (event) {
       settings.patterns = !!event.target.checked;
+      settings.patternsRev = 2;
       saveSettings();
       syncPatterns();
+    });
+    document.getElementById("forbid-marks").addEventListener("change", function (event) {
+      settings.forbidMarks = !!event.target.checked;
+      saveSettings();
+      syncPatterns();
+      if (current) paint();
     });
     var radios = document.querySelectorAll("input[name='picture-mode']");
     for (var r = 0; r < radios.length; r++) {
@@ -2118,7 +2216,9 @@
         freeHints: freeHints,
         hint: hint ? { stage: hint.stage, technique: hint.step.technique } : null,
         photo: !!currentPhoto,
-        patterns: settings.patterns !== false,
+        patterns: settings.patterns === true,
+        forbidMarks: settings.forbidMarks === true,
+        finishCrown: finishCrown,
         palette: settings.palette
       };
     }
