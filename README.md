@@ -9,12 +9,13 @@ Open [index.html](index.html) in a browser, or play the published page. There ar
 - Choose **Notes** or **Crown**. In Notes, a tap sets or clears an ×. Notes are free. The × is a thick dark mark with a white outline so it stays visible on patterns and on the picture. In Crown, a tap sets or clears a crown.
 - One crown in each row, each column, and each bed. A bed is a color, and on a hard garden it may be split into separate pieces that still share one crown.
 - Every garden starts with 3 hearts. A wrong crown costs a heart. After three wrong crowns the garden starts over. A correct crown earns 1 point and opens that whole bed.
-- Each bed has its own color and its own pattern. The default colors are the Okabe–Ito color-blind-safe set. Under Settings you can switch to high contrast, soft garden, a second red-green-safe set, or night. The choice stays on the device. Patterns stay on unless you turn them off there too.
+- Each bed has its own color and its own pattern. The default colors are the Okabe–Ito color-blind-safe set. Under Settings you can switch to high contrast, soft garden, a second red-green-safe set, or night. The choice stays on the device. Patterns stay off, including in color-blind safe mode, unless you turn them on. When they are on, the marks are soft.
 - Choose a size (5, 6, 7, or 8) and a level (Easy, Medium, Hard). The level is the hardest solving step the garden needs. Every garden has one solution and can be finished from the steps in the Logic guide, without guessing.
 - Easy and Medium beds are each one connected area. Only Easy may include a single-cell bed. No bed covers more than 30% of the board, and the beds stay in a similar size range. Hard may split one bed into separate pieces that share a color and a pattern.
-- **Hint** explains the next step in three presses: where to look, why, then the move. Each garden includes 2 free hints. Another hint costs 1 point. A hint never costs a heart, and a wrong crown does not offer one. The hint links to that step in the Logic guide.
+- **Hint** explains the next step in three presses: where to look, why, then the move. Each garden includes 2 free hints. Another hint costs 1 point. A hint never costs a heart, and a wrong crown does not offer one. The hint links to that step in the Logic guide. Close hides the hint and its board marks.
 - **Feedback**, in the header, in Settings, after a restart, and on the settled screen, opens a form in a new tab. The garden's size, level, seed, palette, and progress are filled in. The note itself is left blank. Nothing is sent until the form is submitted, and no email is asked for.
-- When a garden is settled, the markings leave. Fireworks is the default: a spark burns along the grid lines, each × pops, then each crown. Simple fade is the quieter choice, under Settings, and it is used when the phone asks for less motion. Tap the picture to skip. Show puzzle brings the marks back. The choice stays on the device. With no picture, the plain colored beds remain.
+- When a garden is settled, the markings leave, including the bed patterns. Fireworks is the default: a fuse lights on the finishing crown and burns outward, splitting at each join, then each × pops and each crown goes off. Simple fade is the quieter choice, under Settings, and it is used when the phone asks for less motion. Tap the picture to skip. Show puzzle brings the marks back. The choice stays on the device. With no picture, the plain colored beds remain. The settled bar is the only finish message.
+- Under Settings, Highlight ruled-out squares is off unless you turn it on. When it is on, a placed crown lightly marks the squares it rules out: the same row, column, and bed, and every touching square. The marks update when a crown is placed, removed, or undone.
 - Undo, Reset, and New puzzle are under the board. When the garden is settled, Next loads another puzzle. The solved crowns stay visible.
 - Under Settings, add one photo or a batch from the device. Nothing is uploaded. Choose no picture, one pinned picture, or a random picture for each garden. The picture sits behind the board. A correct crown reveals that bed's part of it, and a split bed reveals every piece at once. Crowns, × notes, the cell lines, and the thick bed borders stay on top.
 - The browser keeps a stock of ready gardens for each size and level. That stock survives reloads and works offline. A background worker refills it. If the browser cannot use a worker or IndexedDB, the game falls back to a smaller queue stored with the page.
@@ -25,7 +26,7 @@ After the first visit, Crown Garden can load with no network. A service worker c
 
 Add it to a phone's home screen from the browser menu (Install app, or Add to Home Screen). The icon is an original crown on warm paper.
 
-Updates: the shell cache is named `crown-garden-shell-v7` in `sw.js`. Bump that name when the page, `engine.js`, the manifest, or the icons change.
+Updates: the shell cache is named `crown-garden-shell-v9` in `sw.js`. Bump that name when the page, `engine.js`, the manifest, or the icons change.
 
 ## Tests
 
@@ -35,6 +36,6 @@ The solver and generator checks live in [test/rules.test.js](test/rules.test.js)
 node test/rules.test.js
 ```
 
-They cover the no-guess guarantee, a unique solution, the size and contiguity rules for Easy, Medium, and Hard, that every bed palette has eight clearly distinct colors, that the feedback link fills in the garden without writing the player's note, and that the finish animation ends with the lines and marks gone.
+They cover the no-guess guarantee, a unique solution, the size and contiguity rules for Easy, Medium, and Hard, that every bed palette has eight clearly distinct colors, that the feedback link fills in the garden without writing the player's note, that the finish animation ends with the lines and marks gone, that the fireworks fuse starts at the finishing crown and branches, and that the play page can close a hint, keep one settled message, hide bed patterns when a garden settles, and keep patterns and ruled-out highlights off until they are turned on.
 
 Family-only. The play logic lives in `engine.js` and `index.html`.

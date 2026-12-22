@@ -265,15 +265,36 @@ test("feedback link prefills the garden and leaves the note blank", function () 
 });
 
 test("finale burns the lines, then the marks, and skip clears the board", function () {
-  var fireworks = engine.finaleScript({ size: 5, xs: [1, 7], crowns: [0, 8, 12, 16, 24], mode: "fireworks" });
+  var fireworks = engine.finaleScript({ size: 5, xs: [1, 7], crowns: [0, 8, 12, 16, 24], mode: "fireworks", finish: 12 });
   assert(fireworks.duration >= 5000 && fireworks.duration <= 6000, "fireworks length " + fireworks.duration);
   assert(fireworks.lines === 2 * 5 * (5 + 1), "line count");
   assert(fireworks.fuseEnd < fireworks.duration, "fuse before the end");
+  assert(fireworks.finish === 12, "fuse starts from the finishing crown");
+  var vertical = fireworks.segments.filter(function (seg) { return seg.axis === "v" && seg.c === 2 && seg.r === 2; })[0];
+  assert(vertical && vertical.ax === 2 && vertical.ay === 2 && vertical.bx === 2 && vertical.by === 3, "vertical lines keep row and column");
   var start = engine.finaleFrame(fireworks, 0);
   assert(!start.done && start.linesLeft === fireworks.lines && start.xsLeft === 2 && start.crownsLeft === 5, "starts intact");
+  var lit = 0;
+  var branched = 0;
+  var i;
+  for (i = 0; i < fireworks.segments.length; i++) {
+    var seg = fireworks.segments[i];
+    assert(seg.t1 > 0 && seg.t1 <= fireworks.fuseEnd + 0.01, "every line burns by the fuse end");
+    if (seg.t0 === 0) lit++;
+    if (seg.burns && seg.burns.length > 1) branched++;
+  }
+  assert(lit === 4, "the finishing crown lights its four sides first, lit " + lit);
+  assert(branched >= 4, "the fuse splits at joins");
+  var early = engine.finaleFrame(fireworks, fireworks.fuseEnd * 0.2);
+  var burning = 0;
+  for (i = 0; i < fireworks.segments.length; i++) {
+    if (fireworks.segments[i].t0 <= fireworks.fuseEnd * 0.2 && fireworks.segments[i].t1 > fireworks.fuseEnd * 0.2) burning++;
+  }
+  assert(burning > 1, "more than one fuse front burns at once");
+  assert(early.linesLeft < fireworks.lines && early.linesLeft > 0, "the fuse is underway");
   var mid = engine.finaleFrame(fireworks, fireworks.fuseEnd);
   assert(mid.linesLeft === 0 && mid.xsLeft === 0 && mid.crownsLeft === 5, "fuse clears lines and notes before crowns");
-  for (var i = 0; i < fireworks.xs.length; i++) assert(fireworks.xs[i].at <= fireworks.fuseEnd, "notes pop as the fuse passes");
+  for (i = 0; i < fireworks.xs.length; i++) assert(fireworks.xs[i].at <= fireworks.fuseEnd, "notes pop as the fuse passes");
   for (var c = 0; c < fireworks.crowns.length; c++) assert(fireworks.crowns[c].at >= fireworks.fuseEnd, "crowns wait for the fuse");
   var skipped = engine.finaleFrame(fireworks, fireworks.duration);
   assert(skipped.done && skipped.linesLeft === 0 && skipped.xsLeft === 0 && skipped.crownsLeft === 0, "skip reaches the clear end");
@@ -456,6 +477,25 @@ test("a solved placement from the grower matches the only solution", function ()
     assert(sameSolution(solved.cells, counted.survivor, 5), "solver disagreed with the enumeration");
   }
   assert(checked >= 4, "not enough samples");
+});
+
+test("play page can close a hint, keep one settled message, and hide settled patterns", function () {
+  var html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert(html.indexOf('id="hint-dismiss"') >= 0, "hint card needs a close control");
+  assert(html.indexOf("function dismissHint") >= 0, "dismissHint missing");
+  assert(html.indexOf('hint-dismiss").addEventListener("click", dismissHint)') >= 0, "close control is not wired");
+  assert(html.indexOf("else if (hint) dismissHint()") >= 0, "Escape should close an open hint");
+  assert(html.indexOf("if (!hint || isSolved()) return { focus: focus, move: move };") >= 0, "solved boards should drop hint marks");
+  assert(html.indexOf('setStatus(currentPhoto ? "Settled. The picture is open."') < 0, "status line still repeats the settled picture message");
+  assert(html.indexOf('winText.textContent = hasPhoto ? "Settled. The picture is open." : "Settled."') >= 0, "settled banner copy");
+  assert(html.indexOf(".board.is-settled .cell { background-image: none !important; }") >= 0, "settled boards should hide bed patterns");
+  assert(html.indexOf('boardEl.classList.toggle("is-settled", solved && !finaleShowMarks)') >= 0, "paint should mark a settled board");
+  assert(html.indexOf('patterns: false, patternsRev: 2, forbidMarks: false') >= 0, "patterns and ruled-out highlights start off");
+  assert(html.indexOf('id="patterns" type="checkbox">') >= 0, "patterns checkbox starts unchecked");
+  assert(html.indexOf('id="forbid-marks" type="checkbox">') >= 0, "ruled-out toggle starts unchecked");
+  assert(html.indexOf("function ruledSquares") >= 0, "ruled-out squares are computed");
+  assert(html.indexOf('opacity="0.38"') >= 0, "patterns are softened");
+  assert(html.indexOf("finish: finishCrown") >= 0, "finale uses the finishing crown");
 });
 
 console.log(passed + " passed, " + failed + " failed");

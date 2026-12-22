@@ -107,40 +107,177 @@
     return FEEDBACK_FORM + "?usp=pp_url&entry.1869797515=&entry.619070059=" + encodeURIComponent(text);
   }
 
-  /* Completion finale. Times are milliseconds. The fuse follows grid lines
-     only. Notes pop when a line beside them burns. Crowns go after the fuse. */
+  /* Completion finale. Times are milliseconds. The fireworks fuse lights on
+     the finishing crown's square, then burns outward and splits at each join.
+     Notes pop when a line beside them burns. Crowns go after the fuse. */
+  function finaleKey(axis, r, c) {
+    return axis + ":" + (axis === "h" ? r : c) + ":" + (axis === "h" ? c : r);
+  }
+
+  function finaleVertex(x, y) {
+    return x + "," + y;
+  }
+
+  function addFinaleSegment(list, adj, axis, r, c, outer, ax, ay, bx, by) {
+    var seg = {
+      axis: axis,
+      r: r,
+      c: c,
+      outer: outer,
+      ax: ax,
+      ay: ay,
+      bx: bx,
+      by: by,
+      burns: []
+    };
+    var index = list.length;
+    list.push(seg);
+    var a = finaleVertex(ax, ay);
+    var b = finaleVertex(bx, by);
+    if (!adj[a]) adj[a] = [];
+    if (!adj[b]) adj[b] = [];
+    adj[a].push(index);
+    adj[b].push(index);
+    return index;
+  }
+
+  function buildFinaleGrid(n) {
+    var segments = [];
+    var adj = {};
+    var r;
+    var c;
+    for (r = 0; r <= n; r++) {
+      for (c = 0; c < n; c++) addFinaleSegment(segments, adj, "h", r, c, r === 0 || r === n, c, r, c + 1, r);
+    }
+    for (c = 0; c <= n; c++) {
+      for (r = 0; r < n; r++) addFinaleSegment(segments, adj, "v", r, c, c === 0 || c === n, c, r, c, r + 1);
+    }
+    return { segments: segments, adj: adj };
+  }
+
+  function segmentBurnEnd(seg) {
+    var end = 0;
+    var i;
+    if (!seg.burns.length) return 0;
+    if (seg.burns.length === 1) return seg.burns[0].t1;
+    var first = seg.burns[0];
+    var second = seg.burns[1];
+    if (second.t0 >= first.t1) return first.t1;
+    if (first.t0 >= second.t1) return second.t1;
+    var meet = (first.t0 + second.t0 + (first.t1 - first.t0)) / 2;
+    if (first.from === "mid" || second.from === "mid") meet = Math.max(first.t1, second.t1);
+    return meet;
+  }
+
+  function branchFuse(n, finish) {
+    var grid = buildFinaleGrid(n);
+    var segments = grid.segments;
+    var adj = grid.adj;
+    var cell = finish;
+    if ((cell | 0) !== cell || cell < 0 || cell >= n * n) cell = 0;
+    var fr = (cell / n) | 0;
+    var fc = cell % n;
+    var reach = {};
+    var queue = [];
+    var i;
+    function visit(key, time) {
+      if (reach[key] != null && reach[key] <= time) return;
+      reach[key] = time;
+      queue.push({ key: key, time: time });
+    }
+    function startEdge(axis, r, c) {
+      for (i = 0; i < segments.length; i++) {
+        var seg = segments[i];
+        if (seg.axis !== axis || seg.r !== r || seg.c !== c) continue;
+        seg.burns.push({ from: "mid", toward: "a", t0: 0, t1: 0.5 });
+        seg.burns.push({ from: "mid", toward: "b", t0: 0, t1: 0.5 });
+        visit(finaleVertex(seg.ax, seg.ay), 0.5);
+        visit(finaleVertex(seg.bx, seg.by), 0.5);
+        return;
+      }
+    }
+    startEdge("h", fr, fc);
+    startEdge("h", fr + 1, fc);
+    startEdge("v", fr, fc);
+    startEdge("v", fr, fc + 1);
+    var q = 0;
+    while (q < queue.length) {
+      var item = queue[q++];
+      var links = adj[item.key] || [];
+      for (i = 0; i < links.length; i++) {
+        var seg = segments[links[i]];
+        var fromA = finaleVertex(seg.ax, seg.ay) === item.key;
+        var already = false;
+        var b;
+        for (b = 0; b < seg.burns.length; b++) {
+          if (seg.burns[b].from === (fromA ? "a" : "b") || seg.burns[b].from === "mid") already = true;
+        }
+        if (already) continue;
+        if (segmentBurnEnd(seg) && segmentBurnEnd(seg) <= item.time) continue;
+        seg.burns.push({ from: fromA ? "a" : "b", t0: item.time, t1: item.time + 1 });
+        var other = fromA ? finaleVertex(seg.bx, seg.by) : finaleVertex(seg.ax, seg.ay);
+        visit(other, item.time + 1);
+      }
+    }
+    var maxT = 0.5;
+    for (i = 0; i < segments.length; i++) {
+      var doneAt = segmentBurnEnd(segments[i]);
+      if (!doneAt) doneAt = 0.5;
+      segments[i].unitEnd = doneAt;
+      if (doneAt > maxT) maxT = doneAt;
+    }
+    return { segments: segments, maxT: maxT, finish: cell };
+  }
+
   function finaleScript(spec) {
     var n = spec && spec.size | 0;
     if (n < 2) n = 2;
     var mode = spec && spec.mode === "fade" ? "fade" : "fireworks";
-    var segments = [];
-    var r;
-    var c;
-    var i;
-    for (r = 1; r < n; r++) {
-      var ltr = r % 2 === 1;
-      for (i = 0; i < n; i++) segments.push({ axis: "h", r: r, c: ltr ? i : n - 1 - i, outer: false });
-    }
-    var topDown = true;
-    for (c = 1; c < n; c++) {
-      for (i = 0; i < n; i++) segments.push({ axis: "v", c: c, r: topDown ? i : n - 1 - i, outer: false });
-      topDown = !topDown;
-    }
-    for (i = 0; i < n; i++) segments.push({ axis: "h", r: 0, c: i, outer: true });
-    for (i = 0; i < n; i++) segments.push({ axis: "v", c: n, r: i, outer: true });
-    for (i = n - 1; i >= 0; i--) segments.push({ axis: "h", r: n, c: i, outer: true });
-    for (i = n - 1; i >= 0; i--) segments.push({ axis: "v", c: 0, r: i, outer: true });
     var fuseEnd = mode === "fade" ? 1000 : 3400;
     var duration = mode === "fade" ? 3000 : 5600;
-    var step = segments.length ? fuseEnd / segments.length : fuseEnd;
     var timed = [];
     var when = {};
-    for (i = 0; i < segments.length; i++) {
-      var seg = segments[i];
-      var t1 = (i + 1) * step;
-      timed.push({ axis: seg.axis, r: seg.r, c: seg.c, outer: seg.outer, t0: i * step, t1: t1 });
-      var key = seg.axis + ":" + (seg.axis === "h" ? seg.r : seg.c) + ":" + (seg.axis === "h" ? seg.c : seg.r);
-      if (when[key] == null || t1 < when[key]) when[key] = t1;
+    var i;
+    var finish = spec && spec.finish;
+    if (mode === "fade") {
+      var grid = buildFinaleGrid(n);
+      for (i = 0; i < grid.segments.length; i++) {
+        var plain = grid.segments[i];
+        timed.push({
+          axis: plain.axis, r: plain.r, c: plain.c, outer: plain.outer,
+          ax: plain.ax, ay: plain.ay, bx: plain.bx, by: plain.by,
+          t0: 0, t1: fuseEnd, burns: []
+        });
+        when[finaleKey(plain.axis, plain.r, plain.c)] = fuseEnd;
+      }
+    } else {
+      var branched = branchFuse(n, finish);
+      var scale = branched.maxT ? fuseEnd / branched.maxT : fuseEnd;
+      finish = branched.finish;
+      for (i = 0; i < branched.segments.length; i++) {
+        var raw = branched.segments[i];
+        var burns = [];
+        var t0 = fuseEnd;
+        var b;
+        for (b = 0; b < raw.burns.length; b++) {
+          var burn = {
+            from: raw.burns[b].from,
+            toward: raw.burns[b].toward || null,
+            t0: raw.burns[b].t0 * scale,
+            t1: raw.burns[b].t1 * scale
+          };
+          burns.push(burn);
+          if (burn.t0 < t0) t0 = burn.t0;
+        }
+        var t1 = raw.unitEnd * scale;
+        timed.push({
+          axis: raw.axis, r: raw.r, c: raw.c, outer: raw.outer,
+          ax: raw.ax, ay: raw.ay, bx: raw.bx, by: raw.by,
+          t0: t0, t1: t1, burns: burns
+        });
+        var key = finaleKey(raw.axis, raw.r, raw.c);
+        if (when[key] == null || t1 < when[key]) when[key] = t1;
+      }
     }
     var xs = [];
     var xList = (spec && spec.xs) || [];
@@ -164,7 +301,16 @@
       var at = mode === "fade" ? 2000 : fuseEnd + ((i + 1) / crownList.length) * span;
       crowns.push({ index: crownList[i] | 0, at: at });
     }
-    return { mode: mode, duration: duration, fuseEnd: fuseEnd, lines: timed.length, segments: timed, xs: xs, crowns: crowns };
+    return {
+      mode: mode,
+      duration: duration,
+      fuseEnd: fuseEnd,
+      lines: timed.length,
+      segments: timed,
+      xs: xs,
+      crowns: crowns,
+      finish: mode === "fade" ? null : finish
+    };
   }
 
   function finaleFrame(script, t) {
