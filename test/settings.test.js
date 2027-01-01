@@ -141,6 +141,8 @@ test("play page groups settings and still names every old control", function () 
   assert(html.indexOf("Random from all available pictures") >= 0, "combined picture mode is on the play page");
   assert(html.indexOf("Crown Garden") >= 0, "name stays");
   assert(html.indexOf('src="icon-192.png"') >= 0, "original icon is on the home screen");
+  assert(html.indexOf("home-art") < 0, "decorative color strip is gone");
+  assert(html.indexOf('class="title-links"') >= 0, "Feedback and Settings stay in the header");
 });
 
 console.log(passed + " passed, " + failed + " failed");
