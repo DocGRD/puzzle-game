@@ -2,7 +2,7 @@
    the manifest, or the icons change. The new cache is filled on the visit that
    finds the update and takes control without reloading that visit. The
    following load uses it, online or offline. */
-const CACHE = "crown-garden-shell-v11";
+const CACHE = "crown-garden-shell-v12";
 const SHELL = ["index.html", "engine.js", "commons.js", "curated.json", "curate.html", "curate.js", "manifest.json", "icon-192.png", "icon-512.png"].map(
   (path) => new URL(path, self.registration.scope).href
 );
@@ -78,8 +78,18 @@ self.addEventListener("fetch", (event) => {
     })());
     return;
   }
+  const fresh = /\.(?:js|html|json)$/.test(url.pathname);
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    if (fresh) {
+      try {
+        const response = await fetch(request, { cache: "reload" });
+        if (response && response.ok) cache.put(request, response.clone());
+        return response;
+      } catch (e) {
+        return (await cache.match(request)) || Response.error();
+      }
+    }
     const cached = await cache.match(request);
     if (cached) return cached;
     try {

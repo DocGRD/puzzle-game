@@ -4,15 +4,17 @@
   "use strict";
 
   var commons = globalThis.CrownCommons;
-  if (!commons) return;
-
-  var STORE_KEY = commons.CURATED_KEY;
+  var STORE_KEY = "crown-garden-curated-v1";
   var LOCAL_KEY = "crown-garden-curate-work-v1";
   var FILE_LIMIT_NOTE = 8;
+  var FETCH_MS = 8000;
+  var LOAD_MS = 16000;
+  var ROOT_TRIES = 5;
   var queue = [];
   var current = null;
-  var state = commons.emptyCurated();
-  var shipped = commons.emptyCurated();
+  var watchdog = 0;
+  var state = { version: 1, updated: "", pictures: [], discarded: [] };
+  var shipped = { version: 1, updated: "", pictures: [], discarded: [] };
   var busy = false;
   var fails = 0;
   var dirty = false;
@@ -46,7 +48,7 @@
 
   function readLocal() {
     var box = storage();
-    if (!box) return commons.emptyCurated();
+    if (!box) return { version: 1, updated: "", pictures: [], discarded: [] };
     try {
       var raw = box.getItem(LOCAL_KEY) || box.getItem(STORE_KEY);
       return raw ? commons.parseCurated(JSON.parse(raw)) : commons.emptyCurated();
@@ -72,9 +74,76 @@
   }
 
   function fetchJson(url) {
-    return fetch(url, { credentials: "omit" }).then(function (res) {
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = setTimeout(function () {
+      if (ctrl) ctrl.abort();
+    }, FETCH_MS);
+    var opts = { credentials: "omit" };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (res) {
       if (!res.ok) throw new Error("http " + res.status);
       return res.json();
+    }).then(function (json) {
+      clearTimeout(timer);
+      return json;
+    }).catch(function (error) {
+      clearTimeout(timer);
+      throw error;
+    });
+  }
+
+  function helperReady() {
+    return !!(commons
+      && typeof commons.emptyCurated === "function"
+      && typeof commons.parseCurated === "function"
+      && typeof commons.filterCandidates === "function"
+      && typeof commons.CANDIDATE_ROOTS !== "undefined");
+  }
+
+  function showLoadError(text) {
+    busy = false;
+    current = null;
+    paintCard();
+    titleEl.textContent = "Could not load a picture";
+    metaEl.textContent = text || "The picture list did not load.";
+    setStatus(text || "Could not load a picture. Tap Retry.", true);
+    var retryLoad = document.getElementById("retry-load");
+    if (retryLoad) retryLoad.hidden = false;
+  }
+
+  function registerShell() {
+    if (!navigator.serviceWorker) return Promise.resolve();
+    var host = location.hostname;
+    var secure = location.protocol === "https:" || host === "localhost" || host === "127.0.0.1";
+    if (!secure) return Promise.resolve();
+    return navigator.serviceWorker.register("sw.js").then(function (reg) {
+      var arm = function (sw) {
+        if (!sw) return;
+        sw.addEventListener("statechange", function () {
+          if (sw.state === "installed" && navigator.serviceWorker.controller) sw.postMessage({ type: "skip-waiting" });
+        });
+      };
+      if (reg.waiting && navigator.serviceWorker.controller) reg.waiting.postMessage({ type: "skip-waiting" });
+      reg.addEventListener("updatefound", function () { arm(reg.installing); });
+      var updated = reg.update ? reg.update() : Promise.resolve();
+      return updated.then(function () { return reg; }).catch(function () { return reg; });
+    }).catch(function () { return null; });
+  }
+
+  function reloadWhenFresh() {
+    var done = false;
+    var go = function () {
+      if (done) return;
+      done = true;
+      location.reload();
+    };
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener("controllerchange", go);
+    }
+    return registerShell().then(function (reg) {
+      if (reg && reg.waiting) reg.waiting.postMessage({ type: "skip-waiting" });
+      if (reg && reg.installing) reg.installing.postMessage({ type: "skip-waiting" });
+      setTimeout(go, 1800);
     });
   }
 
@@ -86,7 +155,7 @@
       shipped = commons.parseCurated(json);
       return shipped;
     }).catch(function () {
-      shipped = commons.emptyCurated();
+      shipped = helperReady() ? commons.emptyCurated() : { version: 1, updated: "", pictures: [], discarded: [] };
       return shipped;
     });
   }
@@ -151,39 +220,55 @@
   }
 
   function listCategoryFiles(category, topic, kind, strict) {
-    var prefix = commons.pickPrefix();
-    return fetchJson(commons.filesQuery(category, prefix)).then(function (json) {
+    return fetchJson(commons.filesQuery(category, "")).then(function (json) {
       var files = unused(commons.parseQuery(json, topic), strict);
       if (files.length) return files;
-      return fetchJson(commons.filesQuery(category, "")).then(function (again) {
-        return unused(commons.parseQuery(again, topic), strict);
-      });
-    }).then(function (files) {
-      if (files.length >= 2) return files;
-      return fetchJson(commons.subcatsQuery(category)).then(function (json) {
-        var cats = commons.parseSubcats(json, kind);
+      return fetchJson(commons.subcatsQuery(category)).then(function (sub) {
+        var cats = commons.parseSubcats(sub, kind);
         if (!cats.length) return files;
         var chosen = cats[(Math.random() * cats.length) | 0];
-        return fetchJson(commons.filesQuery(chosen, commons.pickPrefix())).then(function (more) {
-          return files.concat(unused(commons.parseQuery(more, topic), strict));
+        return fetchJson(commons.filesQuery(chosen, "")).then(function (more) {
+          return unused(commons.parseQuery(more, topic), strict);
         });
       });
+    }).catch(function () {
+      return [];
     });
+  }
+
+  function nextRoot(preferScenic, used) {
+    var pool = preferScenic
+      ? commons.CANDIDATE_ROOTS.filter(function (item) { return item.topic === "landscapes"; })
+      : commons.CANDIDATE_ROOTS;
+    var open = pool.filter(function (item) { return !used[item.title]; });
+    if (!open.length) open = pool;
+    return open[(Math.random() * open.length) | 0];
   }
 
   function fillQueue() {
     if (busy || !onlineNow()) return Promise.resolve();
     if (queue.length >= FILE_LIMIT_NOTE) return Promise.resolve();
-    if (fails >= 6) return Promise.resolve();
     busy = true;
     if (!current) paintCard();
-    var landscapeRoots = commons.CANDIDATE_ROOTS.filter(function (item) { return item.topic === "landscapes"; });
-    var preferScenic = fails < 4;
-    var root = preferScenic
-      ? landscapeRoots[(Math.random() * landscapeRoots.length) | 0]
-      : commons.pickCandidateRoot();
-    var kind = root.title.indexOf("Quality images") >= 0 ? "quality" : "featured";
-    return listCategoryFiles(root.title, root.topic, kind, preferScenic).then(function (files) {
+    var started = Date.now();
+    var preferScenic = fails < 3;
+    var used = {};
+    var tries = 0;
+
+    function attempt() {
+      if (Date.now() - started > LOAD_MS) return Promise.reject(new Error("timeout"));
+      if (tries >= ROOT_TRIES) return Promise.resolve([]);
+      tries++;
+      var root = nextRoot(preferScenic, used);
+      used[root.title] = true;
+      var kind = root.title.indexOf("Quality images") >= 0 ? "quality" : "featured";
+      return listCategoryFiles(root.title, root.topic, kind, preferScenic).then(function (files) {
+        if (files.length) return files;
+        return attempt();
+      });
+    }
+
+    return attempt().then(function (files) {
       var i;
       fails = files.length ? 0 : fails + 1;
       for (i = 0; i < files.length; i++) {
@@ -201,14 +286,24 @@
 
   function nextCard() {
     current = queue.shift() || null;
-    if (current) seenThisSession[current.id] = true;
+    if (current) {
+      seenThisSession[current.id] = true;
+      if (watchdog) clearTimeout(watchdog);
+      watchdog = 0;
+    }
     paintCard();
     paintChrome();
     if (queue.length < 3) fillQueue();
     if (!current && !busy && fails < 6 && onlineNow()) fillQueue();
-    if (!current && !onlineNow()) setStatus("Connect to load more pictures.", true);
-    else if (!current && fails >= 6) setStatus("Could not load more pictures. Try again in a moment.", true);
-    else setStatus(current ? "Swipe right to keep, left to discard." : "Looking for a picture…");
+    var retryLoad = document.getElementById("retry-load");
+    if (!current && !onlineNow()) {
+      showLoadError("This phone is offline. Connect, then tap Retry.");
+    } else if (!current && fails >= 2) {
+      showLoadError("Could not load a picture. Tap Retry.");
+    } else {
+      if (retryLoad) retryLoad.hidden = true;
+      setStatus(current ? "Swipe right to keep, left to discard." : "Looking for a picture…");
+    }
   }
 
   function decide(keep) {
@@ -364,7 +459,16 @@
   }
 
   function boot() {
+    if (!helperReady()) {
+      showLoadError("This phone is still using an old copy of the picture helper. Tap Retry to reload.");
+      registerShell();
+      return;
+    }
+    STORE_KEY = commons.CURATED_KEY || STORE_KEY;
     var local = readLocal();
+    watchdog = setTimeout(function () {
+      if (!current) showLoadError("Pictures are taking too long to load. Tap Retry.");
+    }, LOAD_MS);
     loadShipped().then(function (file) {
       state = commons.newerCurated(file, local);
       if (local.updated && file.updated && local.updated > file.updated) dirty = true;
@@ -373,6 +477,10 @@
       paintChrome();
       showView("swipe");
       nextCard();
+    }).catch(function () {
+      showLoadError("Could not start the picture list. Tap Retry.");
+    }).then(function () {
+      if (current) clearTimeout(watchdog);
     });
   }
 
@@ -395,10 +503,21 @@
     event.target.value = "";
     importFile(file);
   });
-  document.getElementById("retry").addEventListener("click", function () {
+  function retryLoad() {
     fails = 0;
+    var retryBtn = document.getElementById("retry-load");
+    if (retryBtn) retryBtn.hidden = true;
+    if (!helperReady()) {
+      setStatus("Updating the picture helper…");
+      reloadWhenFresh();
+      return;
+    }
+    setStatus("Looking for a picture…");
     fillQueue();
-  });
+  }
+
+  document.getElementById("retry").addEventListener("click", retryLoad);
+  document.getElementById("retry-load").addEventListener("click", retryLoad);
   cardEl.addEventListener("pointerdown", onPointerDown);
   cardEl.addEventListener("pointermove", onPointerMove);
   cardEl.addEventListener("pointerup", onPointerUp);
@@ -414,5 +533,6 @@
     event.returnValue = "";
   });
 
+  registerShell();
   boot();
 })();
