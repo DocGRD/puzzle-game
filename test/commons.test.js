@@ -415,8 +415,18 @@ test("curate page stays separate from play", function () {
   assert(html.indexOf("Add more") >= 0 && html.indexOf("Review") >= 0, "review and add more");
   assert(html.indexOf("Download curated.json") >= 0, "durable save");
   assert(html.indexOf('content="noindex, nofollow"') >= 0, "curate page is not advertised");
+  assert(html.indexOf('id="retry-load"') >= 0, "retry control");
+  assert(html.indexOf("commons.js?v=12") >= 0, "helper URL skips a stale cached script");
   assert(play.indexOf("curate.html") < 0, "players do not get a curate link");
   assert(Array.isArray(list.pictures) && Array.isArray(list.discarded), "repo ships a curated list file");
+  var js = fs.readFileSync(path.join(__dirname, "..", "curate.js"), "utf8");
+  var sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
+  assert(js.indexOf("helperReady") >= 0, "stale helper is detected");
+  assert(js.indexOf("AbortController") >= 0 && js.indexOf("FETCH_MS") >= 0, "fetches time out");
+  assert(js.indexOf("ROOT_TRIES") >= 0, "empty sources are skipped");
+  assert(js.indexOf("registerShell") >= 0, "curate page updates the service worker");
+  assert(sw.indexOf("crown-garden-shell-v14") >= 0, "shell cache bumped");
+  assert(sw.indexOf("js|html|json") >= 0, "scripts are fetched fresh");
 });
 
 console.log(passed + " passed, " + failed + " failed");

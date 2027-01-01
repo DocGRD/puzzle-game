@@ -27,7 +27,7 @@ After the first visit, Crown Garden can load with no network. A service worker c
 
 Add it to a phone's home screen from the browser menu (Install app, or Add to Home Screen). The icon is an original crown on warm paper.
 
-Updates: the shell cache is named `crown-garden-shell-v13` in `sw.js`. Bump that name when the page, `engine.js`, `commons.js`, `settings.js`, `daily.js`, `curated.json`, the manifest, or the icons change.
+Updates: the shell cache is named `crown-garden-shell-v14` in `sw.js`. Bump that name when the page, `engine.js`, `commons.js`, `settings.js`, `daily.js`, `curate.js`, `curated.json`, the manifest, or the icons change. Script and page files are fetched from the network first so a phone does not keep an old helper after an update.
 
 ## Curate pictures
 
