@@ -226,5 +226,131 @@ test("html stripping and title cleanup stay plain text", function () {
   assert(commons.cleanTitle("File:Io_highest_resolution_true_color.jpg") === "Io highest resolution true color", "clean file title");
 });
 
+test("candidate pools include featured pictures and quality images", function () {
+  assert(commons.QUALITY_ROOTS.length >= 6, "quality roots");
+  assert(commons.isAllowedCandidateRoot("Category:Quality images of landscapes"), "quality landscapes");
+  assert(commons.isAllowedCandidateRoot("Category:Featured pictures of birds"), "featured birds");
+  assert(!commons.isAllowedCandidateRoot("Category:Quality images of people"), "people stay out");
+  assert(commons.isSafeQualityCategory("Category:Quality images of mountains"), "quality subcat");
+  assert(!commons.isSafeQualityCategory("Category:Quality images of landscapes by user"), "by-user dropped");
+  var cats = commons.parseSubcats({
+    query: {
+      categorymembers: [
+        { title: "Category:Quality images of mountains" },
+        { title: "Category:Quality images of landscapes by user" },
+        { title: "Category:Featured pictures of mountains" }
+      ]
+    }
+  }, "quality");
+  assert(cats.indexOf("Category:Quality images of mountains") >= 0, "quality child kept");
+  assert(cats.indexOf("Category:Quality images of landscapes by user") < 0, "by user dropped");
+  assert(cats.indexOf("Category:Featured pictures of mountains") < 0, "featured child not mixed into quality parse");
+});
+
+test("curation prefers landscape backdrops and hides kept or discarded pictures", function () {
+  assert(commons.landscapeOk(1600, 900), "landscape");
+  assert(!commons.landscapeOk(900, 1600), "portrait is not landscape");
+  assert(commons.backdropOk(1200, 1200), "square still usable");
+  var files = [
+    { id: "c1", width: 1600, height: 900 },
+    { id: "c2", width: 900, height: 1600 },
+    { id: "c3", width: 1800, height: 1000 },
+    { id: "c4", width: 1400, height: 900 }
+  ];
+  files[0].topic = "plants";
+  files[2].topic = "landscapes";
+  files[3].topic = "animals";
+  var open = commons.filterCandidates(files, commons.emptyCurated(), { landscape: true });
+  assert(open.length === 1 && open[0].id === "c3", "scenic landscapes preferred when present, got " + open.length);
+  var strict = commons.filterCandidates([
+    { id: "sq", width: 1200, height: 1200, topic: "animals" }
+  ], commons.emptyCurated(), { landscape: true, strict: true });
+  assert(strict.length === 0, "strict curation skips square close-ups");
+  var kept = commons.keepPicture(commons.emptyCurated(), {
+    id: "c1",
+    title: "Ridge",
+    author: "Ada",
+    license: "CC BY 4.0",
+    pageUrl: "https://commons.wikimedia.org/wiki/File:Ridge.jpg",
+    imageUrl: "https://upload.wikimedia.org/wikipedia/commons/1/11/Ridge.jpg",
+    width: 1600,
+    height: 900
+  });
+  assert(kept.pictures.length === 1, "keep adds a picture");
+  assert(kept.pictures[0].attribution.indexOf("Ada") >= 0, "attribution stored");
+  var discarded = commons.discardPicture(kept, "c3");
+  var next = commons.filterCandidates(files, discarded, { landscape: true });
+  assert(next.length === 1 && next[0].id === "c4", "kept and discarded stay hidden");
+  var removed = commons.removeKept(discarded, "c1");
+  assert(removed.pictures.length === 0, "review can remove a kept picture");
+  assert(removed.discarded.indexOf("c1") >= 0, "removed pictures stay discarded");
+});
+
+test("curated list parse, merge, and no-repeat cycle", function () {
+  var parsed = commons.parseCurated({
+    updated: "2027-01-01T00:00:00.000Z",
+    pictures: [
+      {
+        id: "c9",
+        title: "Lake",
+        author: "Mo",
+        license: "CC BY-SA 4.0",
+        pageUrl: "https://commons.wikimedia.org/wiki/File:Lake.jpg",
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/2/22/Lake.jpg"
+      },
+      { id: "bad", pageUrl: "https://example.com/x", imageUrl: "https://example.com/x.jpg" }
+    ],
+    discarded: ["c9", "c8"]
+  });
+  assert(parsed.pictures.length === 1 && parsed.pictures[0].id === "c9", "keeps a credited commons picture");
+  assert(parsed.discarded.indexOf("c8") >= 0 && parsed.discarded.indexOf("c9") < 0, "kept wins over discarded");
+  var local = commons.keepPicture(parsed, {
+    id: "c10",
+    title: "Hill",
+    author: "Lin",
+    license: "CC BY 4.0",
+    pageUrl: "https://commons.wikimedia.org/wiki/File:Hill.jpg",
+    imageUrl: "https://upload.wikimedia.org/wikipedia/commons/3/33/Hill.jpg"
+  });
+  var newer = commons.newerCurated(parsed, local);
+  assert(newer.pictures.length === 2, "newer local save wins");
+  var seen = {};
+  var first = commons.pickUnseen(newer.pictures, seen, function () { return 0; });
+  var second = commons.pickUnseen(newer.pictures, first.seen, function () { return 0; });
+  assert(first.photo.id !== second.photo.id, "second garden uses the other picture");
+  var third = commons.pickUnseen(newer.pictures, second.seen, function () { return 0; });
+  assert(third.reset, "repeats only after every picture has been shown");
+  var cycle = commons.chooseSource({
+    mode: "commons",
+    online: true,
+    commons: newer.pictures,
+    photos: [],
+    seen: {},
+    curatedCount: 2,
+    rng: function () { return 0; }
+  });
+  assert(cycle.kind === "commons" && cycle.photo, "game picks from the curated cache");
+  var empty = commons.chooseSource({
+    mode: "commons",
+    online: true,
+    commons: [],
+    photos: [],
+    curatedCount: 0
+  });
+  assert(empty.kind === "none" && empty.fallback, "empty curated list does not wait for a random fetch");
+});
+
+test("curate page stays separate from play", function () {
+  var html = fs.readFileSync(path.join(__dirname, "..", "curate.html"), "utf8");
+  var play = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  var list = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "curated.json"), "utf8"));
+  assert(html.indexOf("Keep") >= 0 && html.indexOf("Discard") >= 0, "swipe actions");
+  assert(html.indexOf("Add more") >= 0 && html.indexOf("Review") >= 0, "review and add more");
+  assert(html.indexOf("Download curated.json") >= 0, "durable save");
+  assert(html.indexOf('content="noindex, nofollow"') >= 0, "curate page is not advertised");
+  assert(play.indexOf("curate.html") < 0, "players do not get a curate link");
+  assert(Array.isArray(list.pictures) && Array.isArray(list.discarded), "repo ships a curated list file");
+});
+
 console.log(passed + " passed, " + failed + " failed");
 if (failed) process.exit(1);
