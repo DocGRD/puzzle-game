@@ -340,6 +340,73 @@ test("curated list parse, merge, and no-repeat cycle", function () {
   assert(empty.kind === "none" && empty.fallback, "empty curated list does not wait for a random fetch");
 });
 
+test("all-available pictures mix curated and device photos without repeats", function () {
+  var curated = [{ id: "c1", title: "Oak" }, { id: "c2", title: "Robin" }];
+  var photos = [{ id: 3 }, { id: 4 }];
+  var pool = commons.combinedPool(curated, photos);
+  assert(pool.length === 4, "combined pool holds curated pictures and device photos");
+  var seen = {};
+  var ids = [];
+  var kinds = {};
+  var i;
+  for (i = 0; i < 4; i++) {
+    var pick = commons.chooseSource({
+      mode: "all",
+      online: true,
+      commons: curated,
+      photos: photos,
+      curatedCount: 2,
+      seen: seen,
+      rng: function () { return 0; }
+    });
+    assert(pick.photo, "combined pick " + i);
+    var key = pick.kind + ":" + pick.photo.id;
+    assert(ids.indexOf(key) < 0, "repeat before the combined pool was finished: " + key);
+    ids.push(key);
+    kinds[pick.kind] = true;
+    seen = pick.seen;
+  }
+  assert(kinds.commons && kinds.device, "the mix can show both curated pictures and device photos");
+  var again = commons.chooseSource({
+    mode: "all",
+    online: true,
+    commons: curated,
+    photos: photos,
+    curatedCount: 2,
+    seen: seen,
+    rng: function () { return 0; }
+  });
+  assert(again.reset, "repeats only after every picture in the combined pool has been shown");
+  var curatedOnly = commons.chooseSource({
+    mode: "all",
+    online: true,
+    commons: curated,
+    photos: [],
+    curatedCount: 2,
+    seen: {},
+    rng: function () { return 0; }
+  });
+  assert(curatedOnly.kind === "commons" && curatedOnly.photo.id === "c1", "no device photos uses the curated set");
+  var photosOnly = commons.chooseSource({
+    mode: "all",
+    online: true,
+    commons: [],
+    photos: photos,
+    curatedCount: 0,
+    seen: {},
+    rng: function () { return 0.9; }
+  });
+  assert(photosOnly.kind === "device" && photosOnly.photo.id === 4, "empty curated list uses only device photos");
+  var pending = commons.chooseSource({
+    mode: "all",
+    online: true,
+    commons: [],
+    photos: [],
+    curatedCount: 2
+  });
+  assert(pending.kind === "pending", "empty phone waits for curated pictures when the list is not empty");
+});
+
 test("curate page stays separate from play", function () {
   var html = fs.readFileSync(path.join(__dirname, "..", "curate.html"), "utf8");
   var play = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");

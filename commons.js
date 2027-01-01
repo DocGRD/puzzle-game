@@ -41,6 +41,7 @@
   var PREFIXES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
   var CURATED_KEY = "crown-garden-curated-v1";
   var SHOWN_KEY = "crown-garden-shown-curated";
+  var SHOWN_ALL_KEY = "crown-garden-shown-all";
 
   function apiUrl(params) {
     var parts = ["origin=*"];
@@ -309,7 +310,37 @@
       }
       return { kind: "none", fallback: true };
     }
+    if (mode === "all") {
+      var pool = combinedPool(commons, photos);
+      if (pool.length) {
+        var mixed = pickUnseen(pool, spec.seen || {}, spec.rng);
+        var chosen = mixed.photo;
+        return {
+          kind: chosen.kind,
+          photo: chosen.photo,
+          seen: mixed.seen,
+          reset: mixed.reset,
+          fallback: false
+        };
+      }
+      if (online && spec.curatedCount > 0) return { kind: "pending", fallback: false };
+      return { kind: "none", fallback: false };
+    }
     return { kind: "none", fallback: false };
+  }
+
+  function combinedPool(commons, photos) {
+    var list = [];
+    var i;
+    for (i = 0; i < (commons || []).length; i++) {
+      if (!commons[i] || commons[i].id == null) continue;
+      list.push({ id: "commons:" + commons[i].id, kind: "commons", photo: commons[i] });
+    }
+    for (i = 0; i < (photos || []).length; i++) {
+      if (!photos[i] || photos[i].id == null) continue;
+      list.push({ id: "device:" + photos[i].id, kind: "device", photo: photos[i] });
+    }
+    return list;
   }
 
   function modePinnedOrRandom(photos, spec) {
@@ -536,6 +567,8 @@
     CANDIDATE_ROOTS: CANDIDATE_ROOTS,
     CURATED_KEY: CURATED_KEY,
     SHOWN_KEY: SHOWN_KEY,
+    SHOWN_ALL_KEY: SHOWN_ALL_KEY,
+    combinedPool: combinedPool,
     apiUrl: apiUrl,
     filesQuery: filesQuery,
     subcatsQuery: subcatsQuery,

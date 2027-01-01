@@ -592,12 +592,13 @@
       </div>
       <section class="settings-group" aria-labelledby="settings-pictures">
         <h3 id="settings-pictures">Pictures</h3>
-        <p>Pictures you add stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once. Random from curated pictures uses only the approved list, and keeps those pictures so later gardens still work offline.</p>
+        <p>Pictures you add stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once. Random from all available pictures mixes the curated set with your own photos. Each picture in that mix is shown before any repeats.</p>
         <div class="choice" role="radiogroup" aria-label="Which picture to show">
-          <label><input type="radio" name="picture-mode" value="off" checked> No picture</label>
+          <label><input type="radio" name="picture-mode" value="off"> No picture</label>
           <label><input type="radio" name="picture-mode" value="pinned"> Pinned picture</label>
           <label><input type="radio" name="picture-mode" value="random"> Random from my pictures</label>
           <label><input type="radio" name="picture-mode" value="commons"> Random from curated pictures</label>
+          <label><input type="radio" name="picture-mode" value="all" checked> Random from all available pictures</label>
         </div>
         <button id="add-pictures" class="file-btn" type="button">Add pictures</button>
         <input id="picture-files" type="file" accept="image/*" multiple hidden>
@@ -717,6 +718,7 @@
   var lastCommonsId = null;
   var curatedList = [];
   var shownCurated = loadShownCurated();
+  var shownAll = loadShownAll();
   var pictureSeq = 0;
   var playKind = "free";
   var settings = loadSettings();
@@ -1073,16 +1075,32 @@
     return typeof navigator.onLine !== "boolean" || navigator.onLine;
   }
 
-  function loadShownCurated() {
+  function loadShownMap(key) {
     try {
-      var raw = localStorage.getItem(commonsLib.SHOWN_KEY);
+      var raw = localStorage.getItem(key);
       var data = raw ? JSON.parse(raw) : {};
       return data && typeof data === "object" ? data : {};
     } catch (e) { return {}; }
   }
 
+  function loadShownCurated() {
+    return loadShownMap(commonsLib.SHOWN_KEY);
+  }
+
+  function loadShownAll() {
+    return loadShownMap(commonsLib.SHOWN_ALL_KEY);
+  }
+
   function saveShownCurated() {
     try { localStorage.setItem(commonsLib.SHOWN_KEY, JSON.stringify(shownCurated)); } catch (e) { /* this visit still avoids repeats */ }
+  }
+
+  function saveShownAll() {
+    try { localStorage.setItem(commonsLib.SHOWN_ALL_KEY, JSON.stringify(shownAll)); } catch (e) { /* this visit still avoids repeats */ }
+  }
+
+  function wantsCuratedStock() {
+    return settings.pictureMode === "commons" || settings.pictureMode === "all";
   }
 
   function readLocalCurated() {
@@ -1219,7 +1237,7 @@
     }).then(function () {
       commonsBusy = false;
       renderCommonsNote();
-      if (settings.pictureMode === "commons" && current && !currentPhoto) applyChosenPhoto();
+      if (wantsCuratedStock() && current && !currentPhoto) applyChosenPhoto();
       if (missingCurated().length && onlineNow() && commonsFails < 4) return fillCommonsStock();
     });
   }
@@ -2204,11 +2222,16 @@
       photos: photos,
       pinnedId: settings.pinnedId,
       curatedCount: curatedList.length,
-      seen: shownCurated
+      seen: settings.pictureMode === "all" ? shownAll : shownCurated
     });
     if (pick.seen) {
-      shownCurated = pick.seen;
-      saveShownCurated();
+      if (settings.pictureMode === "all") {
+        shownAll = pick.seen;
+        saveShownAll();
+      } else {
+        shownCurated = pick.seen;
+        saveShownCurated();
+      }
     }
     if (pick.kind === "commons" || pick.kind === "device") return pick.photo || null;
     return null;
@@ -2227,7 +2250,7 @@
   }
 
   function ensureCommonsPhoto(seq) {
-    if (settings.pictureMode !== "commons") return Promise.resolve();
+    if (!wantsCuratedStock()) return Promise.resolve();
     if (currentPhoto && currentPhoto.source === "commons") {
       fillCommonsStock();
       return Promise.resolve();
@@ -2244,7 +2267,7 @@
     return fetchOneCommons().then(function (item) {
       return rememberCommons(item);
     }).then(function () {
-      if (seq !== pictureSeq || settings.pictureMode !== "commons") return;
+      if (seq !== pictureSeq || !wantsCuratedStock()) return;
       applyChosenPhoto();
       fillCommonsStock();
     }).catch(function () {
@@ -2284,7 +2307,7 @@
     }
     ensureBoard(current.size);
     freshAttempt("Notes are free. A wrong crown costs a heart.");
-    if (settings.pictureMode === "commons") ensureCommonsPhoto(pictureSeq);
+    if (wantsCuratedStock()) ensureCommonsPhoto(pictureSeq);
     saveMeta();
     refill();
   }
@@ -2417,7 +2440,7 @@
     var finaleRadios = document.querySelectorAll("input[name='finale']");
     var finaleValue = settings.finale === "fade" ? "fade" : "fireworks";
     for (var k = 0; k < finaleRadios.length; k++) finaleRadios[k].checked = finaleRadios[k].value === finaleValue;
-    var pictureOn = settings.pictureMode === "commons" || (settings.pictureMode !== "off" && photos.length > 0);
+    var pictureOn = wantsCuratedStock() || (settings.pictureMode !== "off" && photos.length > 0);
     document.getElementById("open-picture").setAttribute("aria-pressed", String(pictureOn));
   }
 
@@ -2591,14 +2614,14 @@
         pictureSeq++;
         if (current) {
           applyChosenPhoto();
-          if (settings.pictureMode === "commons") ensureCommonsPhoto(pictureSeq);
-        } else if (settings.pictureMode === "commons") fillCommonsStock();
+          if (wantsCuratedStock()) ensureCommonsPhoto(pictureSeq);
+        } else if (wantsCuratedStock()) fillCommonsStock();
       });
     }
     window.addEventListener("online", function () {
       commonsFails = 0;
       renderCommonsNote();
-      if (settings.pictureMode === "commons") {
+      if (wantsCuratedStock()) {
         if (current && (!currentPhoto || currentPhoto.source !== "commons")) ensureCommonsPhoto(++pictureSeq);
         else fillCommonsStock();
       }
@@ -2628,8 +2651,8 @@
           saveSettings();
           syncPictureForm();
         }
-        if (current && !currentPhoto && settings.pictureMode !== "commons") { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
-        if (current && settings.pictureMode === "commons" && (!currentPhoto || currentPhoto.source !== "commons")) applyChosenPhoto();
+        if (current && !currentPhoto && !wantsCuratedStock()) { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
+        if (current && wantsCuratedStock() && (!currentPhoto || (settings.pictureMode === "commons" && currentPhoto.source !== "commons"))) applyChosenPhoto();
       });
     });
   }
@@ -2654,7 +2677,7 @@
       return loadCuratedCatalog();
     }).then(function () {
       renderCommonsNote();
-      if (settings.pictureMode === "commons") fillCommonsStock();
+      if (wantsCuratedStock()) fillCommonsStock();
       var wanted = pendingPlay || { size: memory.size, level: memory.level };
       if (!bucket(wanted.size, wanted.level).puzzles.length && wanted.size <= 6) {
         stockRoom(engine.puzzleFromSeed(takeSeed(wanted.size), wanted.size, wanted.level, 16));

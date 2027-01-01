@@ -51,7 +51,7 @@ test("a fresh visit starts with the agreed defaults", function () {
   assert(fresh.patterns === false, "patterns start off");
   assert(fresh.patternsRev === 2, "patterns revision");
   assert(fresh.forbidMarks === false, "ruled-out highlights start off");
-  assert(fresh.pictureMode === "off", "no picture by default");
+  assert(fresh.pictureMode === "all", "new players start on all available pictures");
   assert(fresh.palette === "okabe", "color-blind safe default");
   assert(fresh.finale === "fireworks", "fireworks default");
   assert(fresh.pinnedId == null, "no pinned picture");
@@ -62,14 +62,16 @@ test("older saved choices survive the grouped settings page", function () {
     patterns: true,
     patternsRev: 2,
     forbidMarks: true,
-    pictureMode: "commons",
+    pictureMode: "off",
     pinnedId: 4,
     palette: "night",
     finale: "fade"
   });
   assert(migrated.patterns === true, "patterns stay on when the player turned them on");
   assert(migrated.forbidMarks === true, "ruled-out highlight stays on");
-  assert(migrated.pictureMode === "commons", "curated pictures stay selected");
+  assert(migrated.pictureMode === "off", "an existing no-picture choice stays");
+  var curated = settingsLib.migrate({ pictureMode: "commons" });
+  assert(curated.pictureMode === "commons", "curated pictures stay selected");
   assert(migrated.pinnedId === 4, "pinned picture id stays");
   assert(migrated.palette === "night", "palette stays");
   assert(migrated.finale === "fade", "simple fade stays");
@@ -136,6 +138,7 @@ test("play page groups settings and still names every old control", function () 
   assert(html.indexOf('name="picture-mode"') >= 0, "picture mode");
   assert(html.indexOf('name="finale"') >= 0, "finale choice");
   assert(html.indexOf("Random from curated pictures") >= 0, "curated pictures stay");
+  assert(html.indexOf("Random from all available pictures") >= 0, "combined picture mode is on the play page");
   assert(html.indexOf("Crown Garden") >= 0, "name stays");
   assert(html.indexOf('src="icon-192.png"') >= 0, "original icon is on the home screen");
 });

@@ -5,10 +5,10 @@
 
   var KEY = "crown-garden-settings";
   var PALETTES = { okabe: true, contrast: true, garden: true, tol: true, night: true };
-  var PICTURES = { off: true, pinned: true, random: true, commons: true };
+  var PICTURES = { off: true, pinned: true, random: true, commons: true, all: true };
 
   function defaults() {
-    return { patterns: false, patternsRev: 2, forbidMarks: false, pictureMode: "off", pinnedId: null, palette: "okabe", finale: "fireworks", settingsRev: 3 };
+    return { patterns: false, patternsRev: 2, forbidMarks: false, pictureMode: "all", pinnedId: null, palette: "okabe", finale: "fireworks", settingsRev: 3 };
   }
 
   function paletteId(id) {
