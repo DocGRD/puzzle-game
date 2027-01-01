@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1c1713">
+<title>Curate pictures · Crown Garden</title>
+<style>
+  :root {
+    --paper: #f3ecdf;
+    --ink: #2a2420;
+    --muted: #d9cfc2;
+    --card: #fffaf3;
+    --keep: #1f7a4d;
+    --drop: #9c3b32;
+    --brass: #e4c48a;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #1c1713; color: var(--paper); }
+  body {
+    font: 17px/1.4 "Palatino Linotype", Palatino, Georgia, serif;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  button, .file-btn {
+    min-height: 48px;
+    border-radius: 14px;
+    border: 2px solid var(--paper);
+    background: transparent;
+    color: var(--paper);
+    font: 600 16px/1 "Segoe UI", system-ui, sans-serif;
+    padding: 0 14px;
+    cursor: pointer;
+  }
+  .app {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding:
+      calc(10px + env(safe-area-inset-top))
+      calc(12px + env(safe-area-inset-right))
+      calc(12px + env(safe-area-inset-bottom))
+      calc(12px + env(safe-area-inset-left));
+    gap: 10px;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  .top-actions { display: flex; gap: 8px; }
+  .top-actions button { min-height: 40px; font-size: 14px; }
+  #dirty-flag {
+    margin: 0;
+    color: var(--brass);
+    font: 600 13px/1.3 "Segoe UI", system-ui, sans-serif;
+  }
+  #status {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--muted);
+    font: 14px/1.35 "Segoe UI", system-ui, sans-serif;
+  }
+  #status.is-bad { color: #f0b4ae; }
+  #swipe-view { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 280px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #0f0c0a;
+  }
+  #card {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    user-select: none;
+  }
+  #photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #2a2420;
+    pointer-events: none;
+  }
+  .stamp {
+    position: absolute;
+    top: 18px;
+    padding: 6px 10px;
+    border: 3px solid currentColor;
+    border-radius: 10px;
+    font: 800 22px/1 "Segoe UI", system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #stamp-keep { right: 16px; color: #8ee0b0; transform: rotate(12deg); }
+  #stamp-drop { left: 16px; color: #f0b4ae; transform: rotate(-12deg); }
+  .caption-bar {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 28px 14px 12px;
+    background: linear-gradient(transparent, rgba(12, 9, 7, 0.88));
+  }
+  #pic-title { margin: 0 0 4px; font-size: 20px; }
+  #pic-meta, #pic-link { margin: 0; color: var(--muted); font: 14px/1.35 "Segoe UI", system-ui, sans-serif; }
+  #pic-link { color: var(--brass); }
+  .decide { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #discard { border-color: #f0b4ae; color: #f0b4ae; }
+  #keep { border-color: #8ee0b0; color: #8ee0b0; background: rgba(31, 122, 77, 0.25); }
+  .panel { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+  .panel h2 { margin: 0; font-size: 26px; }
+  .caption { margin: 0; color: var(--muted); }
+  #review-list { display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+  .kept {
+    display: grid;
+    grid-template-columns: 108px 1fr;
+    gap: 10px;
+    background: rgba(255, 250, 243, 0.06);
+    border-radius: 16px;
+    padding: 8px;
+  }
+  .kept img { width: 108px; height: 80px; object-fit: cover; border-radius: 10px; background: #2a2420; }
+  .kept h3 { margin: 0 0 4px; font-size: 17px; }
+  .kept button { min-height: 40px; margin-top: 8px; }
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .stack button, .file-btn { width: 100%; }
+  a.file-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+</style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <h1>Curate pictures</h1>
+        <p id="kept-count">0 kept</p>
+      </div>
+      <div class="top-actions">
+        <button id="open-review" type="button">Review</button>
+        <button id="open-save" type="button">Save</button>
+      </div>
+    </header>
+    <p id="dirty-flag" hidden>Unsaved changes on this phone</p>
+    <p id="status" aria-live="polite"></p>
+
+    <section id="swipe-view">
+      <div class="stage">
+        <div id="card">
+          <img id="photo" alt="">
+          <div id="stamp-keep" class="stamp">Keep</div>
+          <div id="stamp-drop" class="stamp">Discard</div>
+          <div class="caption-bar">
+            <p id="pic-title">Looking for a picture…</p>
+            <p id="pic-meta"></p>
+            <a id="pic-link" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer" hidden>Commons page</a>
+          </div>
+        </div>
+      </div>
+      <div class="decide">
+        <button id="discard" type="button">Discard</button>
+        <button id="keep" type="button">Keep</button>
+      </div>
+      <button id="retry" type="button">Try more pictures</button>
+    </section>
+
+    <section id="review-view" class="panel" hidden>
+      <h2>Kept pictures</h2>
+      <p class="caption"><span id="review-count">0</span> in the curated set. Remove any you no longer want, then add more.</p>
+      <div id="review-list"></div>
+      <div class="stack">
+        <button id="add-more" type="button">Add more</button>
+        <button id="save-from-review" type="button">Save list</button>
+        <button id="back-swipe" type="button">Back to swipe</button>
+      </div>
+    </section>
+
+    <section id="save-view" class="panel" hidden>
+      <h2>Save the list</h2>
+      <p class="caption">The game reads <strong>curated.json</strong> from the repo. Saving on this phone is not enough by itself: download the file and put it in the repo so a cleared browser cannot lose the list.</p>
+      <p id="save-note" class="caption"></p>
+      <div class="stack">
+        <button id="download" type="button">Download curated.json</button>
+        <button id="share" type="button">Share or save file</button>
+        <button id="copy" type="button">Copy JSON</button>
+        <button id="import-btn" type="button">Import a saved file</button>
+        <input id="import-file" type="file" accept="application/json,.json" hidden>
+        <button id="back-from-save" type="button">Back to swipe</button>
+      </div>
+    </section>
+  </main>
+  <noscript><p style="padding:16px">Curation needs JavaScript.</p></noscript>
+  <script src="commons.js"></script>
+  <script src="curate.js"></script>
+</body>
+</html>

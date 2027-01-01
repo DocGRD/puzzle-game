@@ -2,8 +2,8 @@
    the manifest, or the icons change. The new cache is filled on the visit that
    finds the update and takes control without reloading that visit. The
    following load uses it, online or offline. */
-const CACHE = "crown-garden-shell-v10";
-const SHELL = ["index.html", "engine.js", "commons.js", "manifest.json", "icon-192.png", "icon-512.png"].map(
+const CACHE = "crown-garden-shell-v11";
+const SHELL = ["index.html", "engine.js", "commons.js", "curated.json", "curate.html", "curate.js", "manifest.json", "icon-192.png", "icon-512.png"].map(
   (path) => new URL(path, self.registration.scope).href
 );
 
@@ -46,6 +46,34 @@ self.addEventListener("fetch", (event) => {
         return response;
       } catch (e) {
         return (await cache.match("index.html")) || (await cache.match(new URL("./", self.registration.scope))) || Response.error();
+      }
+    })());
+    return;
+  }
+  const curatedNav = new URL("curate.html", self.registration.scope);
+  if (request.mode === "navigate" && url.pathname === curatedNav.pathname) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) cache.put("curate.html", response.clone());
+        return response;
+      } catch (e) {
+        return (await cache.match("curate.html")) || Response.error();
+      }
+    })());
+    return;
+  }
+  const curatedFile = new URL("curated.json", self.registration.scope);
+  if (url.pathname === curatedFile.pathname) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) cache.put(request, response.clone());
+        return response;
+      } catch (e) {
+        return (await cache.match(request)) || (await cache.match("curated.json")) || Response.error();
       }
     })());
     return;

@@ -17,16 +17,22 @@ Open [index.html](index.html) in a browser, or play the published page. There ar
 - When a garden is settled, the markings leave, including the bed patterns. Fireworks is the default: a fuse lights on the finishing crown and burns outward, splitting at each join, then each × pops and each crown goes off. Simple fade is the quieter choice, under Settings, and it is used when the phone asks for less motion. Tap the picture to skip. Show puzzle brings the marks back. The choice stays on the device. With no picture, the plain colored beds remain. The settled bar is the only finish message.
 - Under Settings, Highlight ruled-out squares is off unless you turn it on. When it is on, a placed crown lightly marks the squares it rules out: the same row, column, and bed, and every touching square. The marks update when a crown is placed, removed, or undone.
 - Undo, Reset, and New puzzle are under the board. When the garden is settled, Next loads another puzzle. The solved crowns stay visible.
-- Under Settings, add one photo or a batch from the device. Nothing is uploaded. Choose no picture, one pinned picture, a random picture from yours, or a random free image. Free images come from family-safe Wikimedia Commons Featured Pictures of landscapes, animals, plants, and space, with no API key. A small IndexedDB cache keeps a few pictures and their credits so later gardens are instant and still work offline. If that cache is empty and there is no network, the garden falls back to your own pictures, or to the plain board. The picture sits behind the board. A correct crown reveals that bed's part of it, and a split bed reveals every piece at once. Crowns, × notes, the cell lines, and the thick bed borders stay on top. When a free image garden is settled, the credit names the title, author, and license, with a link to the Commons page.
+- Under Settings, add one photo or a batch from the device. Nothing is uploaded. Choose no picture, one pinned picture, a random picture from yours, or a random curated picture. Curated pictures are the ones approved in `curated.json`. Each one is shown before any repeats. An IndexedDB cache keeps those pictures and their credits so later gardens are instant and still work offline. If that cache is empty and there is no network, the garden falls back to your own pictures, or to the plain board. The picture sits behind the board. A correct crown reveals that bed's part of it, and a split bed reveals every piece at once. Crowns, × notes, the cell lines, and the thick bed borders stay on top. When a curated garden is settled, the credit names the title, author, and license, with a link to the Commons page.
 - The browser keeps a stock of ready gardens for each size and level. That stock survives reloads and works offline. A background worker refills it. If the browser cannot use a worker or IndexedDB, the game falls back to a smaller queue stored with the page.
 
 ## Install and play offline
 
-After the first visit, Crown Garden can load with no network. A service worker caches the page, the puzzle engine, the free-image helper, the manifest, and the icons. New puzzles still come from the saved stock, and the page can build more on the device itself. Cached Commons pictures stay in IndexedDB, separate from that shell cache.
+After the first visit, Crown Garden can load with no network. A service worker caches the page, the puzzle engine, the picture helper, the curated list, the manifest, and the icons. New puzzles still come from the saved stock, and the page can build more on the device itself. Cached curated pictures stay in IndexedDB, separate from that shell cache.
 
 Add it to a phone's home screen from the browser menu (Install app, or Add to Home Screen). The icon is an original crown on warm paper.
 
-Updates: the shell cache is named `crown-garden-shell-v10` in `sw.js`. Bump that name when the page, `engine.js`, `commons.js`, the manifest, or the icons change.
+Updates: the shell cache is named `crown-garden-shell-v11` in `sw.js`. Bump that name when the page, `engine.js`, `commons.js`, `curated.json`, the manifest, or the icons change.
+
+## Curate pictures
+
+The owner page is [curate.html](curate.html). The play page does not link to it. Open that address on a phone, swipe right or tap Keep, swipe left or tap Discard, then use Review to remove a kept picture or Add more to keep swiping. Discarded pictures stay hidden.
+
+Saving: each Keep or Discard is stored on the phone, and the game on that same phone can use the latest save right away. That copy disappears if the browser data is cleared. Tap Save and download `curated.json`, then put that file in the repo in place of the old one. After the site updates, every player uses that list, and opening the curate page again restores it even if the phone was cleared. Import a saved file if you need to recover a list that was not committed yet.
 
 ## Tests
 
@@ -37,6 +43,6 @@ node test/rules.test.js
 node test/commons.test.js
 ```
 
-They cover the no-guess guarantee, a unique solution, the size and contiguity rules for Easy, Medium, and Hard, that every bed palette has eight clearly distinct colors, that the feedback link fills in the garden without writing the player's note, that the finish animation ends with the lines and marks gone, that the fireworks fuse starts at the finishing crown and branches, that the play page can close a hint, keep one settled message, hide bed patterns when a garden settles, and keep patterns and ruled-out highlights off until they are turned on, and that free images stay on the family-safe Commons allowlist, keep attribution, trim the cache, and fall back offline.
+They cover the no-guess guarantee, a unique solution, the size and contiguity rules for Easy, Medium, and Hard, that every bed palette has eight clearly distinct colors, that the feedback link fills in the garden without writing the player's note, that the finish animation ends with the lines and marks gone, that the fireworks fuse starts at the finishing crown and branches, that the play page can close a hint, keep one settled message, hide bed patterns when a garden settles, and keep patterns and ruled-out highlights off until they are turned on, and that curated pictures keep attribution, hide discarded candidates, show every picture before repeating, trim the cache, and fall back offline.
 
 Family-only. The play logic lives in `engine.js` and `index.html`.

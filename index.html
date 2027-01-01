@@ -497,7 +497,7 @@
       <p class="caption">Color-blind safe is the default. Every set has eight colors. Patterns stay off unless you turn them on.</p>
       <div id="palettes" class="palettes" role="radiogroup" aria-label="Bed colors"></div>
       <h3>Picture</h3>
-      <p>Pictures you add stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once. Random from free images uses family-safe Wikimedia Commons pictures of landscapes, animals, plants, and space, and keeps a small cache so later gardens still work offline.</p>
+      <p>Pictures you add stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once. Random from curated pictures uses only the approved list, and keeps those pictures so later gardens still work offline.</p>
       <label class="switch">
         <span>Bed patterns</span>
         <input id="patterns" type="checkbox">
@@ -518,12 +518,12 @@
         <label><input type="radio" name="picture-mode" value="off" checked> No picture</label>
         <label><input type="radio" name="picture-mode" value="pinned"> Pinned picture</label>
         <label><input type="radio" name="picture-mode" value="random"> Random from my pictures</label>
-        <label><input type="radio" name="picture-mode" value="commons"> Random from free images</label>
+        <label><input type="radio" name="picture-mode" value="commons"> Random from curated pictures</label>
       </div>
       <button id="add-pictures" class="file-btn" type="button">Add pictures</button>
       <input id="picture-files" type="file" accept="image/*" multiple hidden>
       <div id="thumbs" class="thumbs"></div>
-      <p class="caption">Free images come from Wikimedia Commons with no account or key. The credit appears when the garden is settled. If the cache is empty and there is no network, the garden uses your own pictures, or the plain board.</p>
+      <p class="caption">Curated pictures come from Wikimedia Commons with no account or key. Each picture is shown before any repeats. The credit appears when the garden is settled. If the cache is empty and there is no network, the garden uses your own pictures, or the plain board.</p>
       <p id="picture-note" class="caption"></p>
       <p id="commons-note" class="caption"></p>
       <h3>Feedback</h3>
@@ -602,6 +602,8 @@
   var commonsBusy = false;
   var commonsFails = 0;
   var lastCommonsId = null;
+  var curatedList = [];
+  var shownCurated = loadShownCurated();
   var pictureSeq = 0;
   var settings = loadSettings();
   var score = loadScore();
@@ -970,6 +972,52 @@
     return typeof navigator.onLine !== "boolean" || navigator.onLine;
   }
 
+  function loadShownCurated() {
+    try {
+      var raw = localStorage.getItem(commonsLib.SHOWN_KEY);
+      var data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" ? data : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveShownCurated() {
+    try { localStorage.setItem(commonsLib.SHOWN_KEY, JSON.stringify(shownCurated)); } catch (e) { /* this visit still avoids repeats */ }
+  }
+
+  function readLocalCurated() {
+    try {
+      var raw = localStorage.getItem(commonsLib.CURATED_KEY);
+      return raw ? commonsLib.parseCurated(JSON.parse(raw)) : commonsLib.emptyCurated();
+    } catch (e) { return commonsLib.emptyCurated(); }
+  }
+
+  function applyCuratedCatalog(catalog) {
+    var parsed = commonsLib.parseCurated(catalog);
+    curatedList = parsed.pictures;
+    var keep = commonsLib.knownIds(curatedList);
+    commonsCache = commonsCache.filter(function (row) {
+      if (keep[row.id]) return true;
+      if (photoUrls[row.id]) {
+        URL.revokeObjectURL(photoUrls[row.id]);
+        delete photoUrls[row.id];
+      }
+      return false;
+    });
+    persistCommonsCache();
+  }
+
+  function loadCuratedCatalog() {
+    var local = readLocalCurated();
+    return fetch("curated.json", { credentials: "omit", cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("no curated list");
+      return res.json();
+    }).then(function (json) {
+      applyCuratedCatalog(commonsLib.newerCurated(json, local));
+    }).catch(function () {
+      applyCuratedCatalog(local);
+    });
+  }
+
   function loadCommons() {
     if (!db) return Promise.resolve();
     try {
@@ -1002,7 +1050,7 @@
     item.lastUsed = Date.now();
     var next = commonsCache.filter(function (row) { return row.id !== item.id; });
     next.push(item);
-    var kept = commonsLib.trimCache(next, commonsLib.CACHE_CAP);
+    var kept = commonsLib.trimCache(next, commonsLib.curatedCacheCap(curatedList.length));
     var keepIds = commonsLib.knownIds(kept);
     for (var i = 0; i < commonsCache.length; i++) {
       var old = commonsCache[i];
@@ -1015,17 +1063,21 @@
     return persistCommonsCache().then(function () { return item; });
   }
 
+  function curatedById(id) {
+    var i;
+    for (i = 0; i < curatedList.length; i++) if (curatedList[i].id === id) return curatedList[i];
+    return null;
+  }
+
+  function missingCurated() {
+    var known = commonsLib.knownIds(commonsCache);
+    return curatedList.filter(function (item) { return item && item.imageUrl && !known[item.id]; });
+  }
+
   function touchCommons(item) {
     if (!item) return;
     item.lastUsed = Date.now();
     persistCommonsCache();
-  }
-
-  function fetchJson(url) {
-    return fetch(url, { credentials: "omit" }).then(function (res) {
-      if (!res.ok) throw new Error("commons http " + res.status);
-      return res.json();
-    });
   }
 
   function downloadCommons(item) {
@@ -1042,51 +1094,12 @@
     });
   }
 
-  function listCategoryFiles(category, topic) {
-    var prefix = commonsLib.pickPrefix();
-    return fetchJson(commonsLib.filesQuery(category, prefix)).then(function (json) {
-      var files = commonsLib.parseQuery(json, topic);
-      if (files.length) return files;
-      return fetchJson(commonsLib.filesQuery(category, "")).then(function (again) {
-        return commonsLib.parseQuery(again, topic);
-      });
-    });
-  }
-
-  function gatherCommonsCandidates(root) {
-    return listCategoryFiles(root.title, root.topic).then(function (files) {
-      if (files.length >= 3) return files;
-      return fetchJson(commonsLib.subcatsQuery(root.title)).then(function (json) {
-        var cats = commonsLib.parseSubcats(json);
-        if (!cats.length) return files;
-        var chosen = cats[(Math.random() * cats.length) | 0];
-        return listCategoryFiles(chosen, root.topic).then(function (more) {
-          if (more.length >= 3) return more;
-          var other = cats[(Math.random() * cats.length) | 0];
-          if (other === chosen) return files.concat(more);
-          return listCategoryFiles(other, root.topic).then(function (extra) {
-            return files.concat(more, extra);
-          });
-        });
-      });
-    });
-  }
-
-  function unusedCommons(files) {
-    var known = commonsLib.knownIds(commonsCache);
-    return (files || []).filter(function (item) { return !known[item.id]; });
-  }
-
   function fetchOneCommons(attempt) {
     var tries = attempt || 0;
-    var root = commonsLib.pickRoot();
-    return gatherCommonsCandidates(root).then(function (files) {
-      var pool = unusedCommons(files);
-      if (!pool.length) pool = files || [];
-      var pick = commonsLib.pickFrom(pool);
-      if (!pick) throw new Error("no commons file");
-      return downloadCommons(pick);
-    }).catch(function (error) {
+    var missing = missingCurated();
+    var pick = missing[0];
+    if (!pick) return Promise.reject(new Error("no curated file"));
+    return downloadCommons(pick).catch(function (error) {
       if (tries < 3) return fetchOneCommons(tries + 1);
       throw error;
     });
@@ -1094,7 +1107,7 @@
 
   function fillCommonsStock() {
     if (commonsBusy || !onlineNow()) return Promise.resolve();
-    if (commonsCache.length >= commonsLib.STOCK_TARGET) return Promise.resolve();
+    if (!missingCurated().length) return Promise.resolve();
     if (commonsFails >= 4) return Promise.resolve();
     commonsBusy = true;
     return fetchOneCommons().then(function (item) {
@@ -1106,20 +1119,24 @@
       commonsBusy = false;
       renderCommonsNote();
       if (settings.pictureMode === "commons" && current && !currentPhoto) applyChosenPhoto();
-      if (commonsCache.length < commonsLib.STOCK_TARGET && onlineNow() && commonsFails < 4) return fillCommonsStock();
+      if (missingCurated().length && onlineNow() && commonsFails < 4) return fillCommonsStock();
     });
   }
 
   function renderCommonsNote() {
     var note = document.getElementById("commons-note");
     if (!note) return;
-    if (!commonsCache.length) {
-      note.textContent = onlineNow()
-        ? "No free images cached yet. The first garden in this mode fetches a small stock."
-        : "No free images cached, and this device is offline.";
+    if (!curatedList.length) {
+      note.textContent = "No curated pictures yet. The garden stays playable with your own pictures, or the plain board.";
       return;
     }
-    note.textContent = commonsCache.length + (commonsCache.length === 1 ? " free image cached" : " free images cached") + " for offline play.";
+    if (!commonsCache.length) {
+      note.textContent = onlineNow()
+        ? curatedList.length + (curatedList.length === 1 ? " curated picture" : " curated pictures") + ". The first garden in this mode saves them for offline play."
+        : "No curated pictures cached, and this device is offline.";
+      return;
+    }
+    note.textContent = commonsCache.length + " of " + curatedList.length + (curatedList.length === 1 ? " curated picture cached" : " curated pictures cached") + " for offline play.";
   }
 
   function deletePhoto(id) {
@@ -1994,26 +2011,30 @@
       return;
     }
     box.hidden = false;
-    text.textContent = commonsLib.creditLine(item) + " · ";
+    text.textContent = (item.attribution || commonsLib.creditLine(item)) + " · ";
     link.href = item.pageUrl || "https://commons.wikimedia.org/";
     link.hidden = false;
   }
 
-  function avoidLastCommons() {
-    var skip = {};
-    if (lastCommonsId) skip[lastCommonsId] = true;
-    return skip;
+  function allowedCommonsCache() {
+    var keep = commonsLib.knownIds(curatedList);
+    return commonsCache.filter(function (row) { return keep[row.id]; });
   }
 
   function choosePhoto() {
     var pick = commonsLib.chooseSource({
       mode: settings.pictureMode,
       online: onlineNow(),
-      commons: commonsCache,
+      commons: allowedCommonsCache(),
       photos: photos,
       pinnedId: settings.pinnedId,
-      avoid: avoidLastCommons()
+      curatedCount: curatedList.length,
+      seen: shownCurated
     });
+    if (pick.seen) {
+      shownCurated = pick.seen;
+      saveShownCurated();
+    }
     if (pick.kind === "commons" || pick.kind === "device") return pick.photo || null;
     return null;
   }
@@ -2036,12 +2057,12 @@
       fillCommonsStock();
       return Promise.resolve();
     }
-    if (commonsCache.length) {
+    if (allowedCommonsCache().length) {
       applyChosenPhoto();
       fillCommonsStock();
       return Promise.resolve();
     }
-    if (!onlineNow()) {
+    if (!curatedList.length || !onlineNow()) {
       applyChosenPhoto();
       return Promise.resolve();
     }
@@ -2207,8 +2228,8 @@
     }
     var note = document.getElementById("picture-note");
     note.textContent = photos.length
-      ? photos.length + (photos.length === 1 ? " picture saved on this device." : " pictures saved on this device.")
-      : "No pictures yet. Add one, or several.";
+      ? photos.length + (photos.length === 1 ? " picture of your own saved on this device." : " pictures of your own saved on this device.")
+      : "No pictures of your own yet. Add one, or several.";
     if (photos.length >= PHOTO_CAP) note.textContent += " This garden holds " + PHOTO_CAP + ".";
     renderCommonsNote();
   }
@@ -2432,10 +2453,11 @@
     setStatus("Opening the garden.", false);
     openDb().then(function (base) {
       db = base;
-      return loadDb().then(loadPhotos).then(loadCommons);
+      return loadDb().then(loadPhotos).then(loadCommons).then(loadCuratedCatalog);
     }).catch(function () {
       db = null;
       restoreLocal();
+      return loadCuratedCatalog();
     }).then(function () {
       renderCommonsNote();
       if (settings.pictureMode === "commons") fillCommonsStock();
@@ -2490,6 +2512,8 @@
         pictureMode: settings.pictureMode,
         commonsCredit: currentPhoto && currentPhoto.source === "commons" ? commonsLib.creditLine(currentPhoto) : "",
         commonsCache: commonsCache.length,
+        curatedCount: curatedList.length,
+        photoId: currentPhoto && currentPhoto.id,
         patterns: settings.patterns === true,
         forbidMarks: settings.forbidMarks === true,
         finishCrown: finishCrown,
