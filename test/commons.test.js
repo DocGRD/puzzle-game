@@ -425,7 +425,7 @@ test("curate page stays separate from play", function () {
   assert(js.indexOf("AbortController") >= 0 && js.indexOf("FETCH_MS") >= 0, "fetches time out");
   assert(js.indexOf("ROOT_TRIES") >= 0, "empty sources are skipped");
   assert(js.indexOf("registerShell") >= 0, "curate page updates the service worker");
-  assert(sw.indexOf("crown-garden-shell-v14") >= 0, "shell cache bumped");
+  assert(sw.indexOf("crown-garden-shell-v15") >= 0, "shell cache bumped");
   assert(sw.indexOf("js|html|json") >= 0, "scripts are fetched fresh");
 });
 
