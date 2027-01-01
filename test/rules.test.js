@@ -490,13 +490,16 @@ test("play page can close a hint, keep one settled message, and hide settled pat
   assert(html.indexOf('winText.textContent = hasPhoto ? "Settled. The picture is open." : "Settled."') >= 0, "settled banner copy");
   assert(html.indexOf(".board.is-settled .cell { background-image: none !important; }") >= 0, "settled boards should hide bed patterns");
   assert(html.indexOf('boardEl.classList.toggle("is-settled", solved && !finaleShowMarks)') >= 0, "paint should mark a settled board");
-  assert(html.indexOf('patterns: false, patternsRev: 2, forbidMarks: false') >= 0, "patterns and ruled-out highlights start off");
+  assert(html.indexOf('src="settings.js"') >= 0, "settings helper is loaded");
+  var settingsJs = fs.readFileSync(path.join(__dirname, "..", "settings.js"), "utf8");
+  assert(settingsJs.indexOf("patterns: false, patternsRev: 2, forbidMarks: false") >= 0, "patterns and ruled-out highlights start off");
   assert(html.indexOf('id="patterns" type="checkbox">') >= 0, "patterns checkbox starts unchecked");
   assert(html.indexOf('id="forbid-marks" type="checkbox">') >= 0, "ruled-out toggle starts unchecked");
   assert(html.indexOf("function ruledSquares") >= 0, "ruled-out squares are computed");
   assert(html.indexOf('opacity="0.38"') >= 0, "patterns are softened");
   assert(html.indexOf("finish: finishCrown") >= 0, "finale uses the finishing crown");
   assert(html.indexOf('value="commons"> Random from curated pictures') >= 0, "curated picture mode is on the play page");
+  assert(html.indexOf('value="all" checked> Random from all available pictures') >= 0, "combined picture mode is the default choice");
   assert(html.indexOf('id="credit"') >= 0 && html.indexOf("function paintCredit") >= 0, "settled credit is on the play page");
   assert(html.indexOf('src="commons.js"') >= 0, "commons helper is loaded");
   assert(html.indexOf("curated.json") >= 0, "play page loads the curated list");

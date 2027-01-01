@@ -58,12 +58,29 @@
   }
   h1 {
     margin: 0;
-    font-size: 34px;
+    font-size: 28px;
     font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1;
+    white-space: nowrap;
   }
-  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand img {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #f3ecdf;
+    box-shadow: 0 0 0 1px rgba(36, 28, 22, 0.12);
+    flex: 0 0 auto;
+  }
+  .home-art {
+    display: block;
+    width: 100%;
+    height: 36px;
+    border-radius: 12px;
+    background: #fffaf3;
+  }
   .title-links { display: flex; align-items: center; gap: 14px; }
   a.text-btn { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
   .level-name {
@@ -198,16 +215,55 @@
   .cell.is-gone .cross { visibility: hidden; }
   .crown, .cross { position: relative; z-index: 2; }
   .crown {
-    width: 58%;
-    height: 58%;
+    width: 60%;
+    height: 60%;
     color: var(--crown, #f3c84a);
-    filter: drop-shadow(0 0 1px var(--note-halo, #fffaf3)) drop-shadow(0 0 1px var(--crown-ink, #2a2118));
+    filter: drop-shadow(0 0 1px var(--note-halo, #fffaf3)) drop-shadow(0 1px 0 var(--crown-ink, #2a2118));
   }
   .cross {
     width: 52%;
     height: 52%;
     color: #2a2118;
   }
+  .daily-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: 0 8px 24px rgba(70, 48, 20, 0.08);
+  }
+  .daily-row, .seed-row { display: flex; gap: 8px; align-items: stretch; }
+  .daily-row button, .seed-row button, .seed-row input {
+    min-height: 44px;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
+    background: var(--card);
+    color: var(--ink);
+    font: 600 15px/1 "Segoe UI", system-ui, sans-serif;
+  }
+  .daily-row button { flex: 1; cursor: pointer; }
+  .daily-row button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+  .seed-code {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    border-radius: 12px;
+    background: #f7f0e4;
+    font: 700 15px/1.2 "Segoe UI", system-ui, sans-serif;
+    letter-spacing: 0.04em;
+  }
+  .seed-row button { padding: 0 12px; cursor: pointer; }
+  .seed-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px;
+    font-weight: 600;
+  }
+  .daily-note { margin: 0; color: var(--muted); font-size: 14px; }
   .picks { display: flex; flex-direction: column; gap: 8px; }
   .pick { display: grid; grid-template-columns: 4.6em 1fr; align-items: center; gap: 8px; }
   .pick-label, .text-btn, .modes button, .actions button, .hint-card button, .sheet button, .pick-row button {
@@ -326,6 +382,15 @@
   .sheet-inner { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
   .sheet h2 { margin: 0; font-size: 30px; line-height: 1.1; }
   .sheet h3 { margin: 18px 0 6px; font-size: 22px; }
+  .settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 0 8px;
+    border-bottom: 1px solid rgba(42, 36, 32, 0.12);
+  }
+  .settings-group h3 { margin: 8px 0 0; }
+  .settings-group:last-child { border-bottom: 0; }
   .sheet p { margin: 0; }
   .sheet-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .guide-step { padding-bottom: 8px; border-bottom: 1px solid rgba(42, 36, 32, 0.12); }
@@ -392,6 +457,10 @@
     font: 600 15px/1 "Segoe UI", system-ui, sans-serif;
     text-decoration: none;
   }
+  @media (max-width: 420px) {
+    h1 { font-size: 24px; }
+    .title-links { gap: 10px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .cell.is-shake { animation: none; }
   }
@@ -401,12 +470,25 @@
   <main class="app">
     <header>
       <div class="title-row">
-        <h1>Crown Garden</h1>
+        <div class="brand">
+          <img src="icon-192.png" width="40" height="40" alt="">
+          <h1>Crown Garden</h1>
+        </div>
         <div class="title-links">
           <a class="text-btn js-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform" target="_blank" rel="noopener noreferrer">Feedback</a>
           <button id="open-picture" class="text-btn" type="button">Settings</button>
         </div>
       </div>
+      <svg class="home-art" viewBox="0 0 320 36" aria-hidden="true">
+        <rect width="320" height="36" rx="12" fill="#fffaf3"/>
+        <rect x="10" y="10" width="36" height="16" rx="4" fill="#E69F00"/>
+        <rect x="52" y="10" width="36" height="16" rx="4" fill="#56B4E9"/>
+        <rect x="94" y="10" width="36" height="16" rx="4" fill="#009E73"/>
+        <rect x="136" y="10" width="36" height="16" rx="4" fill="#F0E442"/>
+        <rect x="178" y="10" width="36" height="16" rx="4" fill="#0072B2"/>
+        <rect x="220" y="10" width="36" height="16" rx="4" fill="#D55E00"/>
+        <rect x="262" y="10" width="48" height="16" rx="4" fill="#CC79A7"/>
+      </svg>
       <div class="topbar">
         <p id="level-name" class="level-name">Easy</p>
         <p id="eyebrow" class="eyebrow">Five beds</p>
@@ -417,6 +499,21 @@
       </div>
       <p class="rules">One crown in each row, column, and bed. Crowns cannot touch, even at a corner.</p>
     </header>
+    <div id="daily-panel" class="daily-panel" hidden>
+      <div class="daily-row">
+        <button id="daily-btn" type="button" aria-pressed="false">Daily</button>
+      </div>
+      <div class="seed-row">
+        <p id="seed-code" class="seed-code" aria-live="polite">Seed</p>
+        <button id="copy-seed" type="button">Copy</button>
+        <button id="share-seed" type="button">Share</button>
+      </div>
+      <form id="seed-form" class="seed-row">
+        <input id="seed-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16" placeholder="Type a seed" aria-label="Type a seed">
+        <button id="play-seed" type="submit">Play</button>
+      </form>
+      <p class="daily-note">Daily uses today's date in New York. A seed rebuilds the same board on another phone. Pictures stay with each phone.</p>
+    </div>
     <div class="picks">
       <div class="pick">
         <span class="pick-label">Size</span>
@@ -493,53 +590,71 @@
         <h2 id="picture-title">Settings</h2>
         <button id="close-picture" type="button">Close</button>
       </div>
-      <h3>Bed colors</h3>
-      <p class="caption">Color-blind safe is the default. Every set has eight colors. Patterns stay off unless you turn them on.</p>
-      <div id="palettes" class="palettes" role="radiogroup" aria-label="Bed colors"></div>
-      <h3>Picture</h3>
-      <p>Pictures you add stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once. Random from curated pictures uses only the approved list, and keeps those pictures so later gardens still work offline.</p>
-      <label class="switch">
-        <span>Bed patterns</span>
-        <input id="patterns" type="checkbox">
-      </label>
-      <p class="caption">Patterns are off unless you turn them on. When they are on, the marks stay soft so each bed still has a quiet texture.</p>
-      <label class="switch">
-        <span>Highlight ruled-out squares</span>
-        <input id="forbid-marks" type="checkbox">
-      </label>
-      <p class="caption">Off unless you turn it on. A placed crown then lightly marks the squares it rules out: its row, its column, its bed, and every touching square.</p>
-      <h3>Finish animation</h3>
-      <div class="choice" role="radiogroup" aria-label="Finish animation">
-        <label><input type="radio" name="finale" value="fireworks" checked> Fireworks</label>
-        <label><input type="radio" name="finale" value="fade"> Simple fade</label>
-      </div>
-      <p class="caption">When a garden is settled, a fuse lights on the finishing crown and burns outward, splitting at each join, then the marks go off like fireworks. Simple fade is quieter. If your phone asks for less motion, the fade is used. Tap the picture to skip.</p>
-      <div class="choice" role="radiogroup" aria-label="Which picture to show">
-        <label><input type="radio" name="picture-mode" value="off" checked> No picture</label>
-        <label><input type="radio" name="picture-mode" value="pinned"> Pinned picture</label>
-        <label><input type="radio" name="picture-mode" value="random"> Random from my pictures</label>
-        <label><input type="radio" name="picture-mode" value="commons"> Random from curated pictures</label>
-      </div>
-      <button id="add-pictures" class="file-btn" type="button">Add pictures</button>
-      <input id="picture-files" type="file" accept="image/*" multiple hidden>
-      <div id="thumbs" class="thumbs"></div>
-      <p class="caption">Curated pictures come from Wikimedia Commons with no account or key. Each picture is shown before any repeats. The credit appears when the garden is settled. If the cache is empty and there is no network, the garden uses your own pictures, or the plain board.</p>
-      <p id="picture-note" class="caption"></p>
-      <p id="commons-note" class="caption"></p>
-      <h3>Feedback</h3>
-      <p class="caption">Tell us how the garden plays. It opens a form in a new tab, with this garden filled in. Nothing is sent until you submit it.</p>
-      <a class="file-btn js-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform" target="_blank" rel="noopener noreferrer">Send feedback</a>
+      <section class="settings-group" aria-labelledby="settings-pictures">
+        <h3 id="settings-pictures">Pictures</h3>
+        <p>Pictures you add stay on this device. Crown Garden never uploads them. A correct crown reveals that whole bed, and on a hard garden a split bed reveals every piece at once. Random from all available pictures mixes the curated set with your own photos. Each picture in that mix is shown before any repeats.</p>
+        <div class="choice" role="radiogroup" aria-label="Which picture to show">
+          <label><input type="radio" name="picture-mode" value="off"> No picture</label>
+          <label><input type="radio" name="picture-mode" value="pinned"> Pinned picture</label>
+          <label><input type="radio" name="picture-mode" value="random"> Random from my pictures</label>
+          <label><input type="radio" name="picture-mode" value="commons"> Random from curated pictures</label>
+          <label><input type="radio" name="picture-mode" value="all" checked> Random from all available pictures</label>
+        </div>
+        <button id="add-pictures" class="file-btn" type="button">Add pictures</button>
+        <input id="picture-files" type="file" accept="image/*" multiple hidden>
+        <div id="thumbs" class="thumbs"></div>
+        <p class="caption">Curated pictures come from Wikimedia Commons with no account or key. Each picture is shown before any repeats. The credit appears when the garden is settled. If the cache is empty and there is no network, the garden uses your own pictures, or the plain board.</p>
+        <p id="picture-note" class="caption"></p>
+        <p id="commons-note" class="caption"></p>
+      </section>
+      <section class="settings-group" aria-labelledby="settings-appearance">
+        <h3 id="settings-appearance">Appearance</h3>
+        <p class="caption">Color-blind safe is the default. Every set has eight colors. Patterns stay off unless you turn them on.</p>
+        <div id="palettes" class="palettes" role="radiogroup" aria-label="Bed colors"></div>
+        <label class="switch">
+          <span>Bed patterns</span>
+          <input id="patterns" type="checkbox">
+        </label>
+        <p class="caption">Patterns are off unless you turn them on. When they are on, the marks stay soft so each bed still has a quiet texture.</p>
+      </section>
+      <section class="settings-group" aria-labelledby="settings-aids">
+        <h3 id="settings-aids">Play aids</h3>
+        <label class="switch">
+          <span>Highlight ruled-out squares</span>
+          <input id="forbid-marks" type="checkbox">
+        </label>
+        <p class="caption">Off unless you turn it on. A placed crown then lightly marks the squares it rules out: its row, its column, its bed, and every touching square.</p>
+        <p class="caption">Daily and seeds sit on the play screen. Daily follows the date in America/New_York. Copy, share, or type a seed to open the same board. Each phone still uses its own pictures.</p>
+      </section>
+      <section class="settings-group" aria-labelledby="settings-finish">
+        <h3 id="settings-finish">Finish animation</h3>
+        <div class="choice" role="radiogroup" aria-label="Finish animation">
+          <label><input type="radio" name="finale" value="fireworks" checked> Fireworks</label>
+          <label><input type="radio" name="finale" value="fade"> Simple fade</label>
+        </div>
+        <p class="caption">When a garden is settled, a fuse lights on the finishing crown and burns outward, splitting at each join, then the marks go off like fireworks. Simple fade is quieter. If your phone asks for less motion, the fade is used. Tap the picture to skip.</p>
+      </section>
+      <section class="settings-group" aria-labelledby="settings-help">
+        <h3 id="settings-help">Help and feedback</h3>
+        <p class="caption">The Logic guide lists the solving steps, simplest first. Feedback opens a form in a new tab, with this garden filled in. Nothing is sent until you submit it.</p>
+        <button id="settings-guide" class="file-btn" type="button">Open the logic guide</button>
+        <a class="file-btn js-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSe94n7gpWkolnTlb8_arCroLg_vMDzn7NQ5FditHEEzutGnmw/viewform" target="_blank" rel="noopener noreferrer">Send feedback</a>
+      </section>
     </div>
   </div>
   <noscript><p style="padding:16px">Crown Garden needs JavaScript to play.</p></noscript>
 <script src="engine.js"></script>
 <script src="commons.js"></script>
+<script src="settings.js"></script>
+<script src="daily.js"></script>
 <script>
 (function () {
   "use strict";
   var engine = globalThis.CrownEngine;
   var commonsLib = globalThis.CrownCommons;
-  if (!engine || !commonsLib) return;
+  var settingsLib = globalThis.CrownSettings;
+  var dailyLib = globalThis.CrownDaily || null;
+  if (!engine || !commonsLib || !settingsLib) return;
 
   var SIZES = [5, 6, 7, 8];
   var LEVELS = ["easy", "medium", "hard"];
@@ -548,13 +663,12 @@
   var STOCK_MAX = 4;
   var PHOTO_CAP = 24;
   var STORE_KEY = "crown-garden-queue-v4";
-  var SETTINGS_KEY = "crown-garden-settings";
   var SCORE_KEY = "crown-garden-score";
-  var GAME_BUILD = "2026-12-22";
+  var GAME_BUILD = "2027-01-01";
   var DB_NAME = "crown-garden";
   var DB_VERSION = 3;
 
-  var CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="var(--crown-ink, #2a2118)" stroke-width="1.2" stroke-linejoin="round" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
+  var CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="var(--crown-ink, #2a2118)" stroke-width="1.15" stroke-linejoin="round" d="M4 16.2 6.2 8.4 9.2 12.2 12 6.2 14.8 12.2 17.8 8.4 20 16.2H4zm0 1.6h16v2.2H4z"/></svg>';
   var CROSS = '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8" fill="none" stroke="#fffaf3" stroke-width="5.6" stroke-linecap="round"/><path d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8" fill="none" stroke="#2a2118" stroke-width="3.15" stroke-linecap="round"/></svg>';
 
   var GUIDE = [
@@ -604,7 +718,9 @@
   var lastCommonsId = null;
   var curatedList = [];
   var shownCurated = loadShownCurated();
+  var shownAll = loadShownAll();
   var pictureSeq = 0;
+  var playKind = "free";
   var settings = loadSettings();
   var score = loadScore();
   var currentPalette = engine.paletteById(settings.palette);
@@ -683,25 +799,12 @@
   }
 
   function loadSettings() {
-    var fallback = { patterns: false, patternsRev: 2, forbidMarks: false, pictureMode: "off", pinnedId: null, palette: "okabe", finale: "fireworks" };
-    try {
-      var raw = localStorage.getItem(SETTINGS_KEY);
-      if (!raw) return fallback;
-      var data = JSON.parse(raw);
-      return {
-        patterns: data.patternsRev === 2 ? data.patterns === true : false,
-        patternsRev: 2,
-        forbidMarks: data.forbidMarks === true,
-        pictureMode: data.pictureMode === "pinned" || data.pictureMode === "random" || data.pictureMode === "commons" ? data.pictureMode : "off",
-        pinnedId: data.pinnedId == null ? null : data.pinnedId,
-        palette: engine.paletteById(data.palette).id,
-        finale: data.finale === "fade" ? "fade" : "fireworks"
-      };
-    } catch (e) { return fallback; }
+    try { return settingsLib.load(localStorage); }
+    catch (e) { return settingsLib.defaults(); }
   }
 
   function saveSettings() {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* the visit still keeps them */ }
+    try { settingsLib.save(localStorage, settings); } catch (e) { /* the visit still keeps them */ }
   }
 
   function loadScore() {
@@ -850,7 +953,7 @@
       var current = data.current;
       var currentRegions = current && engine.cleanRegions(current.regions, current.size);
       if (currentRegions && LEVELS.indexOf(current.level) >= 0 && engine.checkShape(currentRegions, current.level).ok) {
-        memory.current = { seed: current.seed | 0, size: current.size, level: current.level, regions: currentRegions };
+        memory.current = { seed: current.seed >>> 0, size: current.size, level: current.level, regions: currentRegions };
       }
     } catch (e) { /* keep the empty queue */ }
   }
@@ -912,7 +1015,7 @@
         var current = meta.current;
         var regions = current && engine.cleanRegions(current.regions, current.size);
         if (regions && LEVELS.indexOf(current.level) >= 0 && engine.checkShape(regions, current.level).ok) {
-          memory.current = { seed: current.seed | 0, size: current.size, level: current.level, regions: regions };
+          memory.current = { seed: current.seed >>> 0, size: current.size, level: current.level, regions: regions };
         }
       }
       var tx = db.transaction("puzzles", "readonly");
@@ -972,16 +1075,32 @@
     return typeof navigator.onLine !== "boolean" || navigator.onLine;
   }
 
-  function loadShownCurated() {
+  function loadShownMap(key) {
     try {
-      var raw = localStorage.getItem(commonsLib.SHOWN_KEY);
+      var raw = localStorage.getItem(key);
       var data = raw ? JSON.parse(raw) : {};
       return data && typeof data === "object" ? data : {};
     } catch (e) { return {}; }
   }
 
+  function loadShownCurated() {
+    return loadShownMap(commonsLib.SHOWN_KEY);
+  }
+
+  function loadShownAll() {
+    return loadShownMap(commonsLib.SHOWN_ALL_KEY);
+  }
+
   function saveShownCurated() {
     try { localStorage.setItem(commonsLib.SHOWN_KEY, JSON.stringify(shownCurated)); } catch (e) { /* this visit still avoids repeats */ }
+  }
+
+  function saveShownAll() {
+    try { localStorage.setItem(commonsLib.SHOWN_ALL_KEY, JSON.stringify(shownAll)); } catch (e) { /* this visit still avoids repeats */ }
+  }
+
+  function wantsCuratedStock() {
+    return settings.pictureMode === "commons" || settings.pictureMode === "all";
   }
 
   function readLocalCurated() {
@@ -1118,7 +1237,7 @@
     }).then(function () {
       commonsBusy = false;
       renderCommonsNote();
-      if (settings.pictureMode === "commons" && current && !currentPhoto) applyChosenPhoto();
+      if (wantsCuratedStock() && current && !currentPhoto) applyChosenPhoto();
       if (missingCurated().length && onlineNow() && commonsFails < 4) return fillCommonsStock();
     });
   }
@@ -1353,6 +1472,79 @@
     return bed.name + " " + bed.pattern;
   }
 
+  function currentSeedCode() {
+    if (!dailyLib || !current) return "";
+    return dailyLib.encode({ size: current.size, level: current.level, seed: current.seed });
+  }
+
+  function syncDailyPanel() {
+    var panel = document.getElementById("daily-panel");
+    if (!panel) return;
+    if (!dailyLib) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    var dailyBtn = document.getElementById("daily-btn");
+    if (dailyBtn) dailyBtn.setAttribute("aria-pressed", String(playKind === "daily"));
+    var codeEl = document.getElementById("seed-code");
+    var code = currentSeedCode();
+    if (codeEl) codeEl.textContent = code || "Seed";
+  }
+
+  function playGrown(board, kind, message) {
+    if (!board) {
+      setStatus("That seed did not grow a garden.", true);
+      return;
+    }
+    playKind = kind || "seed";
+    show(board);
+    if (message) setStatus(message, false);
+    syncDailyPanel();
+  }
+
+  function playDaily() {
+    if (!dailyLib) return;
+    setStatus("Growing today's garden.", false);
+    var board = dailyLib.today(engine);
+    playGrown(board, "daily", "Today's garden. The same seed opens this board on another phone.");
+  }
+
+  function playTypedSeed(text) {
+    if (!dailyLib) return;
+    var spec = dailyLib.decode(text);
+    if (!spec) {
+      setStatus("That seed is not a Crown Garden code.", true);
+      return;
+    }
+    setStatus("Growing that seed.", false);
+    playGrown(dailyLib.grow(engine, spec), "seed", "Seed " + spec.code + ". Pictures stay with this phone.");
+  }
+
+  function copyCurrentSeed() {
+    var code = currentSeedCode();
+    if (!code) return;
+    var done = function () { setStatus("Seed " + code + " copied.", false); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done).catch(function () {
+        setStatus("Seed " + code, false);
+      });
+      return;
+    }
+    setStatus("Seed " + code, false);
+  }
+
+  function shareCurrentSeed() {
+    var code = currentSeedCode();
+    if (!code) return;
+    var text = "Crown Garden " + code;
+    if (navigator.share) {
+      navigator.share({ title: "Crown Garden", text: text }).catch(function () { copyCurrentSeed(); });
+      return;
+    }
+    copyCurrentSeed();
+  }
+
   function syncPicks() {
     var sizeButtons = document.querySelectorAll("[data-size]");
     for (var i = 0; i < sizeButtons.length; i++) {
@@ -1362,6 +1554,7 @@
     for (var j = 0; j < levelButtons.length; j++) {
       levelButtons[j].setAttribute("aria-pressed", String(levelButtons[j].dataset.level === memory.level));
     }
+    syncDailyPanel();
   }
 
   function syncPatterns() {
@@ -2029,11 +2222,16 @@
       photos: photos,
       pinnedId: settings.pinnedId,
       curatedCount: curatedList.length,
-      seen: shownCurated
+      seen: settings.pictureMode === "all" ? shownAll : shownCurated
     });
     if (pick.seen) {
-      shownCurated = pick.seen;
-      saveShownCurated();
+      if (settings.pictureMode === "all") {
+        shownAll = pick.seen;
+        saveShownAll();
+      } else {
+        shownCurated = pick.seen;
+        saveShownCurated();
+      }
     }
     if (pick.kind === "commons" || pick.kind === "device") return pick.photo || null;
     return null;
@@ -2052,7 +2250,7 @@
   }
 
   function ensureCommonsPhoto(seq) {
-    if (settings.pictureMode !== "commons") return Promise.resolve();
+    if (!wantsCuratedStock()) return Promise.resolve();
     if (currentPhoto && currentPhoto.source === "commons") {
       fillCommonsStock();
       return Promise.resolve();
@@ -2069,7 +2267,7 @@
     return fetchOneCommons().then(function (item) {
       return rememberCommons(item);
     }).then(function () {
-      if (seq !== pictureSeq || settings.pictureMode !== "commons") return;
+      if (seq !== pictureSeq || !wantsCuratedStock()) return;
       applyChosenPhoto();
       fillCommonsStock();
     }).catch(function () {
@@ -2092,10 +2290,11 @@
       play(puzzle.size, puzzle.level);
       return;
     }
-    current = { size: puzzle.size, level: puzzle.level, seed: puzzle.seed | 0, regions: regions, solution: solution };
+    current = { size: puzzle.size, level: puzzle.level, seed: puzzle.seed >>> 0, regions: regions, solution: solution };
     memory.size = current.size;
     memory.level = current.level;
     memory.current = { size: current.size, level: current.level, seed: current.seed, regions: regions };
+    syncDailyPanel();
     scoreAtStart = score;
     pictureSeq++;
     currentPhoto = choosePhoto();
@@ -2108,12 +2307,13 @@
     }
     ensureBoard(current.size);
     freshAttempt("Notes are free. A wrong crown costs a heart.");
-    if (settings.pictureMode === "commons") ensureCommonsPhoto(pictureSeq);
+    if (wantsCuratedStock()) ensureCommonsPhoto(pictureSeq);
     saveMeta();
     refill();
   }
 
   function play(size, level) {
+    playKind = "free";
     memory.size = size;
     memory.level = level;
     syncPicks();
@@ -2240,7 +2440,7 @@
     var finaleRadios = document.querySelectorAll("input[name='finale']");
     var finaleValue = settings.finale === "fade" ? "fade" : "fireworks";
     for (var k = 0; k < finaleRadios.length; k++) finaleRadios[k].checked = finaleRadios[k].value === finaleValue;
-    var pictureOn = settings.pictureMode === "commons" || (settings.pictureMode !== "off" && photos.length > 0);
+    var pictureOn = wantsCuratedStock() || (settings.pictureMode !== "off" && photos.length > 0);
     document.getElementById("open-picture").setAttribute("aria-pressed", String(pictureOn));
   }
 
@@ -2327,6 +2527,22 @@
     newBtn.addEventListener("click", function () { play(memory.size, memory.level); });
     nextBtn.addEventListener("click", function () { play(memory.size, memory.level); });
     document.getElementById("open-guide").addEventListener("click", function () { openGuide(); });
+    var dailyBtn = document.getElementById("daily-btn");
+    if (dailyBtn) dailyBtn.addEventListener("click", playDaily);
+    var copySeed = document.getElementById("copy-seed");
+    if (copySeed) copySeed.addEventListener("click", copyCurrentSeed);
+    var shareSeed = document.getElementById("share-seed");
+    if (shareSeed) shareSeed.addEventListener("click", shareCurrentSeed);
+    var seedForm = document.getElementById("seed-form");
+    if (seedForm) seedForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      playTypedSeed(document.getElementById("seed-input").value);
+    });
+    var settingsGuide = document.getElementById("settings-guide");
+    if (settingsGuide) settingsGuide.addEventListener("click", function () {
+      closePicture();
+      openGuide();
+    });
     document.getElementById("close-guide").addEventListener("click", closeGuide);
     document.getElementById("open-picture").addEventListener("click", openPicture);
     document.getElementById("close-picture").addEventListener("click", closePicture);
@@ -2398,14 +2614,14 @@
         pictureSeq++;
         if (current) {
           applyChosenPhoto();
-          if (settings.pictureMode === "commons") ensureCommonsPhoto(pictureSeq);
-        } else if (settings.pictureMode === "commons") fillCommonsStock();
+          if (wantsCuratedStock()) ensureCommonsPhoto(pictureSeq);
+        } else if (wantsCuratedStock()) fillCommonsStock();
       });
     }
     window.addEventListener("online", function () {
       commonsFails = 0;
       renderCommonsNote();
-      if (settings.pictureMode === "commons") {
+      if (wantsCuratedStock()) {
         if (current && (!currentPhoto || currentPhoto.source !== "commons")) ensureCommonsPhoto(++pictureSeq);
         else fillCommonsStock();
       }
@@ -2435,8 +2651,8 @@
           saveSettings();
           syncPictureForm();
         }
-        if (current && !currentPhoto && settings.pictureMode !== "commons") { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
-        if (current && settings.pictureMode === "commons" && (!currentPhoto || currentPhoto.source !== "commons")) applyChosenPhoto();
+        if (current && !currentPhoto && !wantsCuratedStock()) { currentPhoto = choosePhoto(); if (currentPhoto) urlFor(currentPhoto); paint(); }
+        if (current && wantsCuratedStock() && (!currentPhoto || (settings.pictureMode === "commons" && currentPhoto.source !== "commons"))) applyChosenPhoto();
       });
     });
   }
@@ -2447,6 +2663,7 @@
     renderGuide();
     syncPatterns();
     syncPictureForm();
+    syncDailyPanel();
     paintHearts();
     wire();
     showPuzzle = show;
@@ -2460,7 +2677,7 @@
       return loadCuratedCatalog();
     }).then(function () {
       renderCommonsNote();
-      if (settings.pictureMode === "commons") fillCommonsStock();
+      if (wantsCuratedStock()) fillCommonsStock();
       var wanted = pendingPlay || { size: memory.size, level: memory.level };
       if (!bucket(wanted.size, wanted.level).puzzles.length && wanted.size <= 6) {
         stockRoom(engine.puzzleFromSeed(takeSeed(wanted.size), wanted.size, wanted.level, 16));
@@ -2517,7 +2734,10 @@
         patterns: settings.patterns === true,
         forbidMarks: settings.forbidMarks === true,
         finishCrown: finishCrown,
-        palette: settings.palette
+        palette: settings.palette,
+        playKind: playKind,
+        seedCode: currentSeedCode(),
+        dailyDate: dailyLib ? dailyLib.dateKey() : null
       };
     }
   };
